@@ -4,7 +4,7 @@ extends Node2D
 # - Con un miRNA cargado, toca un mRNA:
 #     pareja permitida  -> +1 punto, ambos desaparecen y aparecen nuevos
 #     pareja prohibida  -> -1 punto (con pausa corta para no restar en cada frame)
-# Controles: flechas, Espacio = soltar miRNA, Enter = reiniciar al final.
+# Controles: flechas, B/Shift = turbo, Espacio = soltar miRNA, R = reiniciar (Enter también al final).
 
 const MAPA := Vector2(2400, 1800)
 const VEL_JUGADOR := 320.0
@@ -15,6 +15,8 @@ const N_MRNA := 14
 const TIEMPO_PARTIDA := 120.0
 const PAUSA_ERROR := 1.0
 const BONO_MEDALLA := 20.0    # segundos extra al completar todos los blancos de un miRNA
+const DURACION_TURBO := 0.3   # tecla B: acelera 0.3 s en la dirección actual
+const MULT_TURBO := 2.5
 const ANCHO_PANEL := 720
 const PARED := 110            # franja exterior: membrana plasmática + espacio extracelular (los 4 lados)
 const C_PARED := Color("5a8f3c")   # (sin uso; se mantiene por compatibilidad)
@@ -49,6 +51,10 @@ var hechas := {}              # "miRNA|mRNA" -> true, parejas logradas
 var medallas := {}            # miRNA -> true, miRNAs con todos sus blancos emparejados
 var flotantes: Array = []     # textos que suben y se desvanecen {txt, pos, t, color}
 var reloj := 0.0              # para animaciones (pulsos)
+var turbo := 0.0              # tiempo restante de aceleración
+var dir_turbo := Vector2.RIGHT
+var ultima_dir := Vector2.RIGHT   # última dirección de movimiento (si B se aprieta quieto)
+var estela: Array = []        # posiciones recientes del jugador durante el turbo
 
 var camara := Camera2D.new()
 var lbl_puntaje := Label.new()
@@ -74,6 +80,18 @@ func _estilo(tam: int, color := Color.WHITE, borde := 6) -> LabelSettings:
 func _ready() -> void:
 	randomize()
 	_cargar_parejas()
+	if not InputMap.has_action("reiniciar"):
+		InputMap.add_action("reiniciar")
+		var ev_r := InputEventKey.new()
+		ev_r.physical_keycode = KEY_R
+		InputMap.action_add_event("reiniciar", ev_r)
+	if not InputMap.has_action("turbo"):
+		InputMap.add_action("turbo")
+		# B y Shift: Shift evita el "ghosting" de teclados que no registran ↑+←+B a la vez
+		for tecla in [KEY_B, KEY_SHIFT]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = tecla
+			InputMap.action_add_event("turbo", ev)
 	add_child(camara)
 	# La cámara se calcula a mano en _mover_camara(): sin limits/offset de Godot.
 	camara.position = _objetivo_camara()
@@ -202,6 +220,9 @@ func _banner(txt: String, color: Color) -> void:
 # ---------- game loop ----------
 func _process(delta: float) -> void:
 	reloj += delta
+	if Input.is_action_just_pressed("reiniciar"):   # R: reiniciar el nivel en cualquier momento
+		get_tree().reload_current_scene()
+		return
 	for t in flotantes: t.t += delta
 	flotantes = flotantes.filter(func(t): return t.t < 1.2)
 
@@ -219,8 +240,22 @@ func _process(delta: float) -> void:
 		terminado = true
 
 	# 1) Entrada
-	var dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	jugador_pos += dir * VEL_JUGADOR * delta
+	# Sin normalizar: en diagonal cada eje vale 1, así la rapidez es VEL * sqrt(2)
+	var dir := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
+	if dir != Vector2.ZERO:
+		ultima_dir = dir   # el turbo hereda la diagonal (también ×sqrt(2))
+	if Input.is_action_just_pressed("turbo") and turbo <= 0:
+		turbo = DURACION_TURBO
+		dir_turbo = ultima_dir
+		_flotante("¡TURBO!", jugador_pos, C_JUGADOR.lightened(0.4))
+	if turbo > 0:
+		turbo -= delta
+		jugador_pos += dir_turbo * VEL_JUGADOR * MULT_TURBO * delta
+		estela.push_front(jugador_pos)
+	else:
+		jugador_pos += dir * VEL_JUGADOR * delta
+	if estela.size() > 12 or (turbo <= 0 and estela.size() > 0):
+		estela.pop_back()
 	jugador_pos = jugador_pos.clamp(MIN_INT + Vector2.ONE * RADIO_JUGADOR, MAX_INT - Vector2.ONE * RADIO_JUGADOR)
 	if Input.is_action_just_pressed("ui_select") and cargando != "":   # Espacio
 		_crear("mirna", cargando)
@@ -309,6 +344,10 @@ func _draw() -> void:
 			draw_arc(e.pos, r + 8 + sin(reloj * 6) * 3, 0, TAU, 32, C_OK, 3)
 		_texto(f, e.pos + Vector2(0, -r - 12), corto(e.nombre), 17, Color.WHITE)
 
+	# estela del turbo
+	for i in estela.size():
+		var a := 1.0 - float(i) / 12.0
+		draw_circle(estela[i], RADIO_JUGADOR * a, Color(C_JUGADOR.lightened(0.3), 0.25 * a))
 	# jugador
 	var cj := C_ERROR if cooldown > 0 else C_JUGADOR
 	draw_circle(jugador_pos, RADIO_JUGADOR + 14, Color(cj, 0.15))
@@ -369,6 +408,7 @@ func _actualizar_hud() -> void:
 			info += ("\n   ✔ " if hechas.has(cargando + "|" + b) else "\n   • ") + corto(b)
 	else:
 		info += "\n\nToca un miRNA (naranja) para cargarlo"
+	info += "\n\n[B / Shift] turbo   [Espacio] soltar miRNA   [R] reiniciar"
 	lbl_info.text = info
 	lbl_info.label_settings.font_color = C_MIRNA if cargando != "" else Color.WHITE
-	lbl_fin.text = "FIN DEL TIEMPO\n\n★ %d puntos\n%d parejas · %d errores\nMedallas: %d\n\nEnter para jugar de nuevo" % [puntaje, aciertos, errores, medallas.size()] if terminado else ""
+	lbl_fin.text = "FIN DEL TIEMPO\n\n★ %d puntos\n%d parejas · %d errores\nMedallas: %d\n\nEnter o R para jugar de nuevo" % [puntaje, aciertos, errores, medallas.size()] if terminado else ""
