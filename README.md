@@ -68,7 +68,7 @@ El engranaje de la esquina inferior derecha del menú abre la configuración: vo
 
 ## Dónde jugar
 
-- **En el navegador:** <https://agenslab.github.io/Argonaute/> (disponible cuando se publique la versión web).
+- **En el navegador:** <https://agenslab.github.io/Argonaute/> 
 - **En tu computador:** abre el proyecto con [Godot](https://godotengine.org/) 4.8 y presiona **F5**.
 
 ## Desarrollado por
