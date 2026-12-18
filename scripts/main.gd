@@ -153,7 +153,7 @@ func _ready() -> void:
 	if not Progreso.tutorial_visto:
 		paso_tutorial = 0
 	else:
-		_banner("BUSCA PAREJAS MIRNA > MRNA", Color.WHITE)
+		_banner(Ajustes.t("banner_inicio"), Color.WHITE)
 
 
 func _crear_acciones() -> void:
@@ -396,7 +396,7 @@ func _terminar() -> void:
 func _terminar_tutorial() -> void:
 	paso_tutorial = -1
 	Progreso.marcar_tutorial_visto()
-	_banner("BUSCA PAREJAS MIRNA > MRNA", Color.WHITE)
+	_banner(Ajustes.t("banner_inicio"), Color.WHITE)
 
 
 func _mover_jugador(delta: float) -> void:
@@ -482,7 +482,7 @@ func _colisiones() -> void:
 			continue
 		if e.tipo == "mimo":
 			if cargando != "":
-				_perder_mirna("UN IMITADOR SECUESTRO TU MIRNA")
+				_perder_mirna(Ajustes.t("perdido_mimo"))
 				entidades.erase(e)   # el imitador se va a otra parte
 				_crear("mimo")
 			continue
@@ -495,7 +495,7 @@ func _colisiones() -> void:
 	if cargando != "" and invulnerable == 0:
 		for r in rnasas:
 			if r.pos.distance_to(jugador_pos) < RADIO_JUGADOR + RADIO_RNASA:
-				_perder_mirna("UNA RIBONUCLEASA DEGRADO TU MIRNA")
+				_perder_mirna(Ajustes.t("perdido_rnasa"))
 				invulnerable = INVULNERABLE
 				r.vel = (r.pos - jugador_pos).normalized() * 300.0   # rebota lejos
 				break
@@ -509,7 +509,7 @@ func _capturar(e: Dictionary) -> void:
 	animaciones.append({"tipo": "captura", "nombre": e.nombre, "desde": e.pos, "hasta": jugador_pos,
 		"dir": Vector2.ZERO, "sec": e.sec, "t": 0.0})
 	golpe = DURACION_GOLPE
-	_flotante("CARGADO " + Red.corto(e.nombre), jugador_pos, Config.C_MIRNA)
+	_flotante(Ajustes.t("cargado") % Red.corto(e.nombre), jugador_pos, Config.C_MIRNA)
 	Sonido.tocar("captura")
 	_acercar_blanco()
 
@@ -557,22 +557,22 @@ func _intentar_pareja(e: Dictionary) -> void:
 		hechas[Red.clave(cargando, e.nombre)] = true
 		var txt := "+%d" % puntos
 		if base > 1:
-			txt += " CO-REGULADO"
+			txt += Ajustes.t("coregulado")
 		_flotante(txt, e.pos, Config.C_OK)
 		if Progreso.descubrir(cargando, e.nombre):
 			nuevas += 1
-			_flotante("NUEVA EN TU RED", e.pos + Vector2(0, 46), Config.C_MRNA)
+			_flotante(Ajustes.t("nueva_red"), e.pos + Vector2(0, 46), Config.C_MRNA)
 		Sonido.tocar("corte")
 		# combo: avisar cada vez que sube el multiplicador
 		if multiplicador() > mult_antes:
-			_banner("COMBO X%d" % multiplicador(), Config.C_OK)
+			_banner(Ajustes.t("combo") % multiplicador(), Config.C_OK)
 			Sonido.tocar("combo")
 		if not medallas.has(cargando) and pendientes(cargando).is_empty():
 			medallas[cargando] = true
 			if not sin_limite:
 				tiempo += BONO_MEDALLA
 				_flotante("+%d S" % int(BONO_MEDALLA), jugador_pos + Vector2(0, -50), Config.C_OK)
-			_banner("MEDALLA! %s COMPLETO" % Red.corto(cargando), Config.C_OK)
+			_banner(Ajustes.t("medalla") % Red.corto(cargando), Config.C_OK)
 			Sonido.tocar("medalla")
 		# El mRNA cortado se parte en dos (animación) y aparece otro en el mapa.
 		# El miRNA no se libera: Argonauta lo mantiene cargado y puede seguir cortando.
@@ -590,7 +590,7 @@ func _intentar_pareja(e: Dictionary) -> void:
 		if castigo > 0 and not sin_limite:
 			tiempo = maxf(tiempo - castigo, 0.0)
 			_flotante("-%d S" % int(castigo), jugador_pos + Vector2(0, -50), Config.C_ERROR)
-		_banner("NO ES SU BLANCO", Config.C_ERROR)
+		_banner(Ajustes.t("no_blanco"), Config.C_ERROR)
 		Sonido.tocar("error")
 
 
@@ -598,7 +598,7 @@ func _intentar_pareja(e: Dictionary) -> void:
 func _perder_mirna(motivo: String) -> void:
 	if cargando == "":
 		return
-	_flotante("MIRNA PERDIDO", jugador_pos, Config.C_ERROR)
+	_flotante(Ajustes.t("mirna_perdido"), jugador_pos, Config.C_ERROR)
 	_banner(motivo, Config.C_ERROR)
 	Sonido.tocar("perdido")
 	cargando = ""

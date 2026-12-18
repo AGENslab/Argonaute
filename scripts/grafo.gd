@@ -19,7 +19,7 @@ const ALTO_FICHA := 200.0
 
 var main
 var parejas := {}             # la red que se dibuja: miRNA -> [mRNA]
-var titulo := "RED MIRNA <> MRNA"
+var titulo := "grafo_titulo"   # clave de textos.gd
 var subtitulo := ""
 var con_boton_volver := false
 var pos := {}                 # nombre -> Vector2 (coordenadas aprox. -1..1)
@@ -222,7 +222,7 @@ func _draw() -> void:
 		FuentePixel.escribir(self, p + Vector2(20, -22), Red.corto(n), 3.0, col)
 
 	# título, barra de progreso y subtítulo
-	FuentePixel.escribir(self, Vector2(28, 22), titulo, 5.0, Color.WHITE)
+	FuentePixel.escribir(self, Vector2(28, 22), Ajustes.t(titulo), 5.0, Color.WHITE)
 	var prog := float(n_hechas) / maxi(n_total, 1)
 	draw_rect(Rect2(30, 58, size.x - 60, 8), Color(1, 1, 1, 0.1))
 	draw_rect(Rect2(30, 58, (size.x - 60) * prog, 8), Config.C_OK)
@@ -235,7 +235,7 @@ func _draw() -> void:
 		if rv.has_point(get_local_mouse_position()):
 			borde = Config.C_OK
 		_recuadro(rv, borde)
-		FuentePixel.dibujar_texto(self, rv.get_center(), "< VOLVER", 3.0, Color.WHITE, Color.WHITE, 0.0, 0.0, false)
+		FuentePixel.dibujar_texto(self, rv.get_center(), Ajustes.t("boton_volver"), 3.0, Color.WHITE, Color.WHITE, 0.0, 0.0, false)
 
 	_dibujar_leyenda()
 	if seleccionado != "" and pos.has(seleccionado):
@@ -244,7 +244,7 @@ func _draw() -> void:
 
 func _dibujar_leyenda() -> void:
 	var y := size.y - 30
-	var items := [[Config.C_MIRNA, "MIRNA"], [Config.C_MRNA, "MRNA"], [Config.C_OK, "PAREJA / MEDALLA"], [Color.WHITE, "CLIC: VER FICHA"]]
+	var items := [[Config.C_MIRNA, Ajustes.t("ley_mirna")], [Config.C_MRNA, Ajustes.t("ley_mrna")], [Config.C_OK, Ajustes.t("ley_pareja")], [Color.WHITE, Ajustes.t("ley_clic")]]
 	var x := 30.0
 	for it in items:
 		draw_rect(Rect2(Vector2(x, y - 1), Vector2(12, 12)), it[0])
@@ -266,7 +266,7 @@ func _dibujar_ficha(n: String) -> void:
 				break
 			FuentePixel.escribir(self, Vector2(x, y), parte, 3.0, l[1])
 			y += 22
-	FuentePixel.escribir(self, Vector2(x, caja.end.y - 20), "CLIC EN OTRO LUGAR PARA CERRAR", 2.0, Config.C_TEXTO_SUAVE)
+	FuentePixel.escribir(self, Vector2(x, caja.end.y - 20), Ajustes.t("ficha_cerrar"), 2.0, Config.C_TEXTO_SUAVE)
 
 
 func _lineas_ficha(n: String) -> Array:
@@ -278,26 +278,26 @@ func _lineas_ficha(n: String) -> Array:
 			if main.hechas.has(n + "|" + m):
 				encontrados += 1
 		l.append([Red.corto(n) + "   (MIRNA)", Config.C_MIRNA])
-		l.append(["BLANCOS: %d    ENCONTRADOS: %d" % [blancos.size(), encontrados], Color.WHITE])
+		l.append([Ajustes.t("ficha_blancos") % [blancos.size(), encontrados], Color.WHITE])
 		var fc: float = Red.log2fc_mirna.get(n, 0.0)
 		l.append(["LOG2FC: %s    PADJ: %s" % [_num(fc), _cientifico(Red.padj_mirna.get(n, 0.0))], Color.WHITE])
 		if fc < 0:
-			l.append(["EL MIRNA BAJA Y SUS BLANCOS SUBEN", Config.C_TEXTO])
+			l.append([Ajustes.t("ficha_baja"), Config.C_TEXTO])
 		else:
-			l.append(["EL MIRNA SUBE Y SUS BLANCOS BAJAN", Config.C_TEXTO])
-		l.append(["BLANCOS: " + _nombres(blancos), Config.C_MRNA])
+			l.append([Ajustes.t("ficha_sube"), Config.C_TEXTO])
+		l.append([Ajustes.t("ficha_lista_blancos") + _nombres(blancos), Config.C_MRNA])
 	else:
 		var regs: Array = []
 		for mi in parejas:
 			if n in parejas[mi]:
 				regs.append(mi)
 		l.append([Red.corto(n) + "   (MRNA)", Config.C_MRNA])
-		var txt := "REGULADO POR %d MIRNA" % regs.size()
+		var txt := Ajustes.t("ficha_regulado") % regs.size()
 		if Red.es_corregulado(n):
-			txt += "  (CO-REGULADO)"
+			txt += Ajustes.t("ficha_correg")
 		l.append([txt, Color.WHITE])
 		l.append(["LOG2FC: %s    PADJ: %s" % [_num(Red.log2fc_mrna.get(n, 0.0)), _cientifico(Red.padj_mrna.get(n, 0.0))], Color.WHITE])
-		l.append(["REGULADORES: " + _nombres(regs), Config.C_MIRNA])
+		l.append([Ajustes.t("ficha_reguladores") + _nombres(regs), Config.C_MIRNA])
 	return l
 
 

@@ -6,7 +6,7 @@ extends Node
 
 const Config := preload("res://scripts/config.gd")
 
-# Ajustes de cada dificultad.
+# Ajustes de cada dificultad ("nombre" es la clave de su texto en textos.gd).
 #   n_mirna        : cuántos miRNA entran a la subred (0 = la red completa)
 #   min/max_blancos: rango de blancos que puede tener un miRNA elegido
 #   senuelos_todos : los mRNA que no son blancos salen de la red completa (más difícil)
@@ -16,16 +16,16 @@ const Config := preload("res://scripts/config.gd")
 #   mimos, rnasas  : cuántos imitadores de blanco y ribonucleasas hay en el mapa
 #   tiempo         : duración de la partida en segundos (-1 = sin límite)
 const DIFICULTADES := {
-	"facil": {"nombre": "FACIL", "n_mirna": 7, "min_blancos": 2, "max_blancos": 5,
+	"facil": {"nombre": "dif_facil", "n_mirna": 7, "min_blancos": 2, "max_blancos": 5,
 		"senuelos_todos": false, "pista": "siempre", "castigo_tiempo": 0.0, "penaliza": true,
 		"mimos": 0, "rnasas": 0, "tiempo": 150.0},
-	"medio": {"nombre": "MEDIO", "n_mirna": 15, "min_blancos": 1, "max_blancos": 12,
+	"medio": {"nombre": "dif_medio", "n_mirna": 15, "min_blancos": 1, "max_blancos": 12,
 		"senuelos_todos": true, "pista": "retardo", "castigo_tiempo": 0.0, "penaliza": true,
 		"mimos": 1, "rnasas": 1, "tiempo": 120.0},
-	"dificil": {"nombre": "DIFICIL", "n_mirna": 0, "min_blancos": 1, "max_blancos": 99,
+	"dificil": {"nombre": "dif_dificil", "n_mirna": 0, "min_blancos": 1, "max_blancos": 99,
 		"senuelos_todos": true, "pista": "retardo", "castigo_tiempo": 3.0, "penaliza": true,
 		"mimos": 2, "rnasas": 2, "tiempo": 120.0},
-	"explorar": {"nombre": "EXPLORAR", "n_mirna": 0, "min_blancos": 1, "max_blancos": 99,
+	"explorar": {"nombre": "dif_explorar", "n_mirna": 0, "min_blancos": 1, "max_blancos": 99,
 		"senuelos_todos": true, "pista": "siempre", "castigo_tiempo": 0.0, "penaliza": false,
 		"mimos": 0, "rnasas": 0, "tiempo": -1.0},
 }

@@ -17,6 +17,7 @@ La red que se juega **no es inventada**. Es una red de regulación real, generad
 - **El panel de la red es interactivo**: pasar el mouse sobre un nodo resalta su vecindario, y un clic abre su ficha con sus blancos o reguladores, su log2FC, su padj y el sentido de la expresión.
 - **Tu red se guarda entre partidas.** Cada pareja que encuentras se suma a tu red de Añañuca, que puedes recorrer completa desde el menú, en **Red descubierta**.
 - El modo **Explorar** recorre la red completa sin tiempo ni castigos: sirve para presentarla con calma.
+- **Español e inglés**: el engranaje de la pantalla de inicio abre la configuración, donde se elige el idioma (con banderas pixel art de Chile y del Reino Unido), el volumen y el silencio. Se recuerdan entre partidas.
 - La pantalla **Información** explica, con un lenguaje más formal, cada elemento del juego (Argonauta, miRNA, mRNA blanco, corte, imitadores, ribonucleasas, co-regulación y la red de Añañuca), con su base biológica y referencias a artículos científicos. Un clic en una referencia abre su DOI.
 
 El objetivo es **ver e interactuar con la red de regulación de Añañuca** de una forma más intuitiva que una tabla o un grafo estático.
@@ -55,6 +56,7 @@ El juego queda en `https://<usuario-u-organización>.github.io/Argonaute/`.
 | Esc | Pausa (reanudar, reiniciar, menú principal o salir) |
 | R | Reiniciar la partida |
 | Mouse | Explorar el panel de la red y elegir en los menús |
+| Engranaje (inicio) | Configuración: volumen, silencio e idioma |
 
 - Toca un **miRNA** (naranja, secuencia corta) para cargarlo.
 - Con un miRNA cargado, toca uno de sus **mRNA blanco** (azul, secuencia larga). Al cargar un miRNA, siempre queda uno de sus blancos pendientes cerca de ti.
@@ -98,13 +100,15 @@ Argonaute/
 │   └── informacion.tscn            # fichas formales con referencias
 ├── scripts/
 │   ├── config.gd                   # constantes compartidas (colores, mapa, archivos)
+│   ├── textos.gd                   # todos los textos del juego en español e inglés
 │   ├── main.gd                     # lógica de la partida
 │   ├── hud.gd                      # puntaje, objetivo, mensajes, tutorial y resumen final
 │   ├── grafo.gd                    # panel interactivo con la red miRNA ⇄ mRNA
-│   ├── inicio.gd                   # inicio, selección de dificultad y pausa
+│   ├── inicio.gd                   # inicio, dificultad, configuración y pausa
 │   ├── red_descubierta.gd          # pantalla con la red acumulada entre partidas
 │   ├── informacion.gd              # fichas de cada elemento: biología y referencias
 │   ├── autoload/
+│   │   ├── ajustes.gd              # idioma, volumen y silencio (se guardan)
 │   │   ├── red.gd                  # lee la red y arma la subred de cada dificultad
 │   │   ├── progreso.gd             # guarda parejas descubiertas, récords y tutorial
 │   │   └── sonido.gd               # efectos chiptune sintetizados con código
@@ -119,7 +123,9 @@ Argonaute/
 
 Para usar otra red, deja en `data/` un TSV con las columnas `miRNA`, `target_gene`, `mirna_log2FC`, `mirna_padj`, `mrna_log2FC`, `mrna_padj` y `direction`, y actualiza `ARCHIVO_PAREJAS` en `scripts/config.gd`.
 
-El progreso se guarda en `user://progreso.cfg` (la carpeta de datos de Godot de cada sistema; en la web, en el almacenamiento del navegador).
+Para agregar o corregir una traducción, edita `scripts/textos.gd` (cada texto es `[español, inglés]`); los textos largos de Información están en `scripts/informacion.gd`.
+
+El progreso se guarda en `user://progreso.cfg` y la configuración en `user://ajustes.cfg` (la carpeta de datos de Godot de cada sistema; en la web, en el almacenamiento del navegador).
 
 Todo el arte y el sonido del juego se generan con código: no usa imágenes ni audios externos.
 

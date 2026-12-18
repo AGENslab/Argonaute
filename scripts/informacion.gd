@@ -3,6 +3,7 @@ extends Node2D
 # Para cada uno: qué representa en el juego, una explicación biológica y las
 # referencias (artículos con DOI; un clic en una referencia abre su DOI).
 # Títulos en la fuente pixel; los párrafos en una fuente legible, con tildes.
+# Los textos están en español e inglés (según Ajustes.idioma).
 # Controles: flechas arriba/abajo o el mouse para elegir; Esc o VOLVER regresan al menú.
 
 const Config := preload("res://scripts/config.gd")
@@ -24,47 +25,64 @@ const REF_GRABHERR := ["Grabherr MG, Haas BJ, Yassour M, et al. (2011). Full-len
 const REF_BENJAMINI := ["Benjamini Y, Hochberg Y (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. Journal of the Royal Statistical Society B 57(1):289–300.", "10.1111/j.2517-6161.1995.tb02031.x"]
 
 # --- Fichas ---
+# Cada texto es [español, inglés]; Ajustes.elegir() toma el del idioma actual.
 # dibujo: qué ilustración se muestra (ver _dibujar_ilustracion)
 const ENTRADAS := [
-	{"nombre": "ARGONAUTA", "dibujo": "argonauta",
-	 "subtitulo": "Proteína ARGONAUTE (AGO1 en Arabidopsis)",
-	 "juego": "Eres tú. Cargas un miRNA en el surco central y, guiada por él, cortas sus mRNA blanco. Tras cada corte el miRNA sigue cargado. El sprite está dividido en cuatro zonas de color, por los dominios de una proteína AGO: N, PAZ, MID y PIWI.",
-	 "biologia": "Las proteínas ARGONAUTE (AGO) unen RNA pequeños, como los miRNA, a través de su dominio PAZ, y los usan como guía para reconocer un RNA blanco por complementariedad de bases. En Arabidopsis, AGO1 se asocia selectivamente con miRNA y tiene actividad «Slicer»: corta in vitro un RNA blanco de miR165, y esa actividad depende de residuos del dominio PIWI que forman su centro catalítico.",
+	{"nombre": ["ARGONAUTA", "ARGONAUTE"], "dibujo": "argonauta",
+	 "subtitulo": ["Proteína ARGONAUTE (AGO1 en Arabidopsis)", "ARGONAUTE protein (AGO1 in Arabidopsis)"],
+	 "juego": ["Eres tú. Cargas un miRNA en el surco central y, guiada por él, cortas sus mRNA blanco. Tras cada corte el miRNA sigue cargado. El sprite está dividido en cuatro zonas de color, por los dominios de una proteína AGO: N, PAZ, MID y PIWI.",
+		"That's you. You load a miRNA into the central groove and, guided by it, you cut its target mRNAs. After each cut the miRNA stays loaded. The sprite is split into four colour zones, after the domains of an AGO protein: N, PAZ, MID and PIWI."],
+	 "biologia": ["Las proteínas ARGONAUTE (AGO) unen RNA pequeños, como los miRNA, a través de su dominio PAZ, y los usan como guía para reconocer un RNA blanco por complementariedad de bases. En Arabidopsis, AGO1 se asocia selectivamente con miRNA y tiene actividad «Slicer»: corta in vitro un RNA blanco de miR165, y esa actividad depende de residuos del dominio PIWI que forman su centro catalítico.",
+		"ARGONAUTE (AGO) proteins bind small RNAs, such as miRNAs, through their PAZ domain and use them as guides to recognise a target RNA by base complementarity. In Arabidopsis, AGO1 selectively associates with miRNAs and has 'Slicer' activity: it cleaves a miR165 target RNA in vitro, and this activity depends on residues of the PIWI domain that form its catalytic centre."],
 	 "refs": [REF_BAUMBERGER]},
-	{"nombre": "MICRORNA", "dibujo": "mirna",
-	 "subtitulo": "miRNA: RNA pequeño regulador",
-	 "juego": "Las secuencias naranjas cortas. Tócalas para cargarlas en la Argonauta. Cada miRNA tiene su propio conjunto de mRNA blanco en la red de Añañuca.",
-	 "biologia": "Los microRNA son RNA endógenos de unos 22 nucleótidos que regulan la expresión génica: al aparearse con el mRNA de un gen blanco, dirigen su corte o reprimen su traducción. En plantas, la mayoría de los miRNA tiene una complementariedad casi perfecta con sus blancos y su principal modo de acción es el corte del mRNA. Participan en procesos como el desarrollo y la respuesta al estrés.",
+	{"nombre": ["MICRORNA", "MICRORNA"], "dibujo": "mirna",
+	 "subtitulo": ["miRNA: RNA pequeño regulador", "miRNA: small regulatory RNA"],
+	 "juego": ["Las secuencias naranjas cortas. Tócalas para cargarlas en la Argonauta. Cada miRNA tiene su propio conjunto de mRNA blanco en la red de Añañuca.",
+		"The short orange sequences. Touch them to load them into the Argonaute. Each miRNA has its own set of target mRNAs in the Añañuca network."],
+	 "biologia": ["Los microRNA son RNA endógenos de unos 22 nucleótidos que regulan la expresión génica: al aparearse con el mRNA de un gen blanco, dirigen su corte o reprimen su traducción. En plantas, la mayoría de los miRNA tiene una complementariedad casi perfecta con sus blancos y su principal modo de acción es el corte del mRNA. Participan en procesos como el desarrollo y la respuesta al estrés.",
+		"MicroRNAs are endogenous RNAs of about 22 nucleotides that regulate gene expression: by pairing with the mRNA of a target gene, they direct its cleavage or repress its translation. In plants, most miRNAs have near-perfect complementarity to their targets, and their main mode of action is mRNA cleavage. They take part in processes such as development and the stress response."],
 	 "refs": [REF_BARTEL_2004, REF_JONES_RHOADES]},
-	{"nombre": "MRNA BLANCO", "dibujo": "mrna",
-	 "subtitulo": "RNA mensajero regulado por un miRNA",
-	 "juego": "Las secuencias azules largas. Con un miRNA cargado, toca uno de sus blancos para cortarlo. Según la dificultad, los blancos brillan con un anillo dorado.",
-	 "biologia": "El RNA mensajero (mRNA) lleva la información de un gen para sintetizar una proteína. Es blanco de un miRNA cuando contiene un sitio complementario a él. En Arabidopsis se mostró que miR171 es complementario a una región interna de tres mRNA de la familia SCARECROW-LIKE y dirige su corte dentro de esa región. En plantas, esa complementariedad casi perfecta permite predecir los blancos de un miRNA a partir de su secuencia.",
+	{"nombre": ["MRNA BLANCO", "MRNA TARGET"], "dibujo": "mrna",
+	 "subtitulo": ["RNA mensajero regulado por un miRNA", "Messenger RNA regulated by a miRNA"],
+	 "juego": ["Las secuencias azules largas. Con un miRNA cargado, toca uno de sus blancos para cortarlo. Según la dificultad, los blancos brillan con un anillo dorado.",
+		"The long blue sequences. With a miRNA loaded, touch one of its targets to cut it. Depending on the difficulty, targets glow with a golden ring."],
+	 "biologia": ["El RNA mensajero (mRNA) lleva la información de un gen para sintetizar una proteína. Es blanco de un miRNA cuando contiene un sitio complementario a él. En Arabidopsis se mostró que miR171 es complementario a una región interna de tres mRNA de la familia SCARECROW-LIKE y dirige su corte dentro de esa región. En plantas, esa complementariedad casi perfecta permite predecir los blancos de un miRNA a partir de su secuencia.",
+		"Messenger RNA (mRNA) carries a gene's information for making a protein. It is a target of a miRNA when it contains a site complementary to it. In Arabidopsis, miR171 was shown to be complementary to an internal region of three SCARECROW-LIKE mRNAs and to direct their cleavage within that region. In plants, this near-perfect complementarity makes it possible to predict a miRNA's targets from its sequence."],
 	 "refs": [REF_LLAVE, REF_RHOADES]},
-	{"nombre": "CORTE", "dibujo": "corte",
-	 "subtitulo": "Qué le pasa al mRNA cortado",
-	 "juego": "Al acertar una pareja, el mRNA se parte en dos y desaparece del mapa. El miRNA queda cargado para buscar otro blanco.",
-	 "biologia": "El corte guiado por un miRNA ocurre dentro de la región complementaria y deja dos fragmentos del mRNA, que la célula degrada. En Arabidopsis, la exorribonucleasa XRN4 degrada mRNA, y los fragmentos 3' que resultan del corte de varios blancos de miRNA, entre ellos los mRNA SCARECROW-LIKE, se acumulan en plantas mutantes xrn4.",
+	{"nombre": ["CORTE", "CLEAVAGE"], "dibujo": "corte",
+	 "subtitulo": ["Qué le pasa al mRNA cortado", "What happens to the cleaved mRNA"],
+	 "juego": ["Al acertar una pareja, el mRNA se parte en dos y desaparece del mapa. El miRNA queda cargado para buscar otro blanco.",
+		"When you make a correct pair, the mRNA splits in two and disappears from the map. The miRNA stays loaded to look for another target."],
+	 "biologia": ["El corte guiado por un miRNA ocurre dentro de la región complementaria y deja dos fragmentos del mRNA, que la célula degrada. En Arabidopsis, la exorribonucleasa XRN4 degrada mRNA, y los fragmentos 3' que resultan del corte de varios blancos de miRNA, entre ellos los mRNA SCARECROW-LIKE, se acumulan en plantas mutantes xrn4.",
+		"miRNA-guided cleavage occurs within the complementary region and leaves two mRNA fragments, which the cell degrades. In Arabidopsis, the exoribonuclease XRN4 degrades mRNAs, and the 3' fragments produced by cleavage of several miRNA targets, including SCARECROW-LIKE mRNAs, accumulate in xrn4 mutant plants."],
 	 "refs": [REF_LLAVE, REF_SOURET]},
-	{"nombre": "IMITADORES", "dibujo": "mimo",
-	 "subtitulo": "Imitadores de blanco (target mimicry)",
-	 "juego": "Parecen mRNA azules, pero en vez de nombre muestran «???» y cada tanto parpadean en violeta. Si los tocas con un miRNA cargado, te lo quitan.",
-	 "biologia": "Un imitador de blanco es un RNA con un sitio complementario a un miRNA, interrumpido por un bucle desapareado justo donde ocurriría el corte. Por eso no se corta: secuestra al miRNA y reduce su acción sobre los blancos reales. Se describió primero en IPS1, un gen no codificante de Arabidopsis que secuestra a miR-399; su sobreexpresión aumenta el mRNA de PHO2, blanco de miR-399.",
+	{"nombre": ["IMITADORES", "MIMICS"], "dibujo": "mimo",
+	 "subtitulo": ["Imitadores de blanco (target mimicry)", "Target mimics (target mimicry)"],
+	 "juego": ["Parecen mRNA azules, pero en vez de nombre muestran «???» y cada tanto parpadean en violeta. Si los tocas con un miRNA cargado, te lo quitan.",
+		"They look like blue mRNAs, but show '???' instead of a name and flash violet now and then. If you touch them with a miRNA loaded, they take it from you."],
+	 "biologia": ["Un imitador de blanco es un RNA con un sitio complementario a un miRNA, interrumpido por un bucle desapareado justo donde ocurriría el corte. Por eso no se corta: secuestra al miRNA y reduce su acción sobre los blancos reales. Se describió primero en IPS1, un gen no codificante de Arabidopsis que secuestra a miR-399; su sobreexpresión aumenta el mRNA de PHO2, blanco de miR-399.",
+		"A target mimic is an RNA with a site complementary to a miRNA, interrupted by a mismatched loop exactly where cleavage would occur. It is therefore not cleaved: it sequesters the miRNA and reduces its action on the real targets. It was first described for IPS1, a non-coding gene of Arabidopsis that sequesters miR-399; its overexpression increases the mRNA of PHO2, a miR-399 target."],
 	 "refs": [REF_FRANCO_ZORRILLA]},
-	{"nombre": "RIBONUCLEASAS", "dibujo": "rnasa",
-	 "subtitulo": "Enzimas que degradan RNA",
-	 "juego": "El enemigo rojo. Si llevas un miRNA y estás cerca, te persigue; si te alcanza, degrada el miRNA. Es más lento que tú.",
-	 "biologia": "Las ribonucleasas son enzimas que degradan RNA. En Arabidopsis, las exorribonucleasas de la familia SMALL RNA DEGRADING NUCLEASE (SDN) degradan miRNA maduros: SDN1 actúa sobre miRNA de hebra simple in vitro, y al reducir a la vez la expresión de tres genes SDN aumentan los niveles de miRNA y aparecen defectos en el desarrollo. El recambio de los miRNA es parte de su regulación.",
+	{"nombre": ["RIBONUCLEASAS", "RIBONUCLEASES"], "dibujo": "rnasa",
+	 "subtitulo": ["Enzimas que degradan RNA", "Enzymes that degrade RNA"],
+	 "juego": ["El enemigo rojo. Si llevas un miRNA y estás cerca, te persigue; si te alcanza, degrada el miRNA. Es más lento que tú.",
+		"The red enemy. If you carry a miRNA and are close, it chases you; if it catches you, it degrades the miRNA. It is slower than you."],
+	 "biologia": ["Las ribonucleasas son enzimas que degradan RNA. En Arabidopsis, las exorribonucleasas de la familia SMALL RNA DEGRADING NUCLEASE (SDN) degradan miRNA maduros: SDN1 actúa sobre miRNA de hebra simple in vitro, y al reducir a la vez la expresión de tres genes SDN aumentan los niveles de miRNA y aparecen defectos en el desarrollo. El recambio de los miRNA es parte de su regulación.",
+		"Ribonucleases are enzymes that degrade RNA. In Arabidopsis, exoribonucleases of the SMALL RNA DEGRADING NUCLEASE (SDN) family degrade mature miRNAs: SDN1 acts on single-stranded miRNAs in vitro, and knocking down three SDN genes at once raises miRNA levels and causes developmental defects. miRNA turnover is part of their regulation."],
 	 "refs": [REF_RAMACHANDRAN]},
-	{"nombre": "CO-REGULACION", "dibujo": "corregulacion",
-	 "subtitulo": "Varios miRNA sobre un mismo blanco",
-	 "juego": "Cortar un mRNA que regulan varios miRNA da un punto extra. En la red de Añañuca, 45 de los 192 mRNA tienen más de un miRNA regulador.",
-	 "biologia": "La regulación por miRNA es combinatoria: un miRNA puede tener muchos blancos, y un mismo mRNA puede tener sitios para varios miRNA distintos, cuyos efectos se suman. Por eso estas interacciones forman redes de regulación y no pares aislados.",
+	{"nombre": ["CO-REGULACION", "CO-REGULATION"], "dibujo": "corregulacion",
+	 "subtitulo": ["Varios miRNA sobre un mismo blanco", "Several miRNAs on the same target"],
+	 "juego": ["Cortar un mRNA que regulan varios miRNA da un punto extra. En la red de Añañuca, 45 de los 192 mRNA tienen más de un miRNA regulador.",
+		"Cutting an mRNA regulated by several miRNAs gives an extra point. In the Añañuca network, 45 of the 192 mRNAs have more than one regulating miRNA."],
+	 "biologia": ["La regulación por miRNA es combinatoria: un miRNA puede tener muchos blancos, y un mismo mRNA puede tener sitios para varios miRNA distintos, cuyos efectos se suman. Por eso estas interacciones forman redes de regulación y no pares aislados.",
+		"miRNA regulation is combinatorial: one miRNA can have many targets, and the same mRNA can carry sites for several different miRNAs, whose effects add up. That is why these interactions form regulatory networks rather than isolated pairs."],
 	 "refs": [REF_BARTEL_2009]},
-	{"nombre": "RED DE AÑAÑUCA", "dibujo": "red",
-	 "subtitulo": "Red de regulación in silico con datos propios",
-	 "juego": "El panel izquierdo de la partida y la pantalla RED DESCUBIERTA. Haz clic en un nodo para ver su ficha con log2FC y padj.",
-	 "biologia": "La red reúne 250 parejas candidatas miRNA → mRNA de Añañuca (31 miRNA y 192 mRNA), generadas in silico con datos propios de expresión. Las parejas se eligieron por expresión inversa: si un miRNA reprime a su blanco, cuando el miRNA aumenta su mRNA debería disminuir, y al revés. Los mRNA son transcritos ensamblados de novo con Trinity. En cada ficha, log2FC es el logaritmo en base 2 del cambio de expresión entre condiciones, y padj es el p-valor ajustado por comparaciones múltiples, habitualmente para controlar la tasa de falsos descubrimientos. Son interacciones candidatas, no validadas experimentalmente.",
+	{"nombre": ["RED DE AÑAÑUCA", "AÑAÑUCA NETWORK"], "dibujo": "red",
+	 "subtitulo": ["Red de regulación in silico con datos propios", "In silico regulatory network from our own data"],
+	 "juego": ["El panel izquierdo de la partida y la pantalla RED DESCUBIERTA. Haz clic en un nodo para ver su ficha con log2FC y padj.",
+		"The left panel during a game and the DISCOVERED NETWORK screen. Click a node to see its card with log2FC and padj."],
+	 "biologia": ["La red reúne 250 parejas candidatas miRNA → mRNA de Añañuca (31 miRNA y 192 mRNA), generadas in silico con datos propios de expresión. Las parejas se eligieron por expresión inversa: si un miRNA reprime a su blanco, cuando el miRNA aumenta su mRNA debería disminuir, y al revés. Los mRNA son transcritos ensamblados de novo con Trinity. En cada ficha, log2FC es el logaritmo en base 2 del cambio de expresión entre condiciones, y padj es el p-valor ajustado por comparaciones múltiples, habitualmente para controlar la tasa de falsos descubrimientos. Son interacciones candidatas, no validadas experimentalmente.",
+		"The network gathers 250 candidate miRNA → mRNA pairs from Añañuca (31 miRNAs and 192 mRNAs), generated in silico from our own expression data. Pairs were chosen by inverse expression: if a miRNA represses its target, when the miRNA goes up its mRNA should go down, and vice versa. The mRNAs are transcripts assembled de novo with Trinity. On each card, log2FC is the base-2 logarithm of the expression change between conditions, and padj is the p-value adjusted for multiple comparisons, usually to control the false discovery rate. These are candidate interactions, not experimentally validated."],
 	 "refs": [REF_GRABHERR, REF_BENJAMINI]},
 ]
 
@@ -130,7 +148,7 @@ func _rect_volver() -> Rect2:
 func _draw() -> void:
 	var vp := get_viewport_rect().size
 	draw_rect(Rect2(Vector2.ZERO, vp), Config.C_PANEL)
-	FuentePixel.dibujar_texto(self, Vector2(260, 52), "INFORMACION", 6.0, Config.C_MIRNA, Config.C_MRNA, reloj * 4.0, 3.0, false)
+	FuentePixel.dibujar_texto(self, Vector2(260, 52), Ajustes.t("menu_info"), 6.0, Config.C_MIRNA, Config.C_MRNA, reloj * 4.0, 3.0, false)
 
 	var mouse := get_local_mouse_position()
 	var rv := _rect_volver()
@@ -138,7 +156,7 @@ func _draw() -> void:
 	if rv.has_point(mouse):
 		borde_v = Config.C_OK
 	_recuadro(rv, borde_v, Config.C_SURCO)
-	FuentePixel.dibujar_texto(self, rv.get_center(), "< VOLVER", 3.0, Color.WHITE, Color.WHITE, 0.0, 0.0, false)
+	FuentePixel.dibujar_texto(self, rv.get_center(), Ajustes.t("boton_volver"), 3.0, Color.WHITE, Color.WHITE, 0.0, 0.0, false)
 
 	# lista de elementos
 	for i in ENTRADAS.size():
@@ -149,7 +167,7 @@ func _draw() -> void:
 			borde = Config.C_OK
 			color_txt = Color.WHITE
 		_recuadro(r, borde, Config.C_SURCO)
-		FuentePixel.escribir(self, r.position + Vector2(20, r.size.y / 2.0 - 7), ENTRADAS[i].nombre, 3.0, color_txt)
+		FuentePixel.escribir(self, r.position + Vector2(20, r.size.y / 2.0 - 7), Ajustes.elegir(ENTRADAS[i].nombre), 3.0, color_txt)
 
 	# ficha del elemento elegido
 	var e: Dictionary = ENTRADAS[seleccion]
@@ -160,19 +178,19 @@ func _draw() -> void:
 
 	var x := ilus.end.x + 30
 	var ancho_titulo := PANEL.end.x - x - 30
-	FuentePixel.escribir(self, Vector2(x, ilus.position.y + 30), e.nombre, 6.0, Color.WHITE)
-	_parrafo(e.subtitulo, Vector2(x, ilus.position.y + 80), ancho_titulo, 22, Config.C_TEXTO)
+	FuentePixel.escribir(self, Vector2(x, ilus.position.y + 30), Ajustes.elegir(e.nombre), 6.0, Color.WHITE)
+	_parrafo(Ajustes.elegir(e.subtitulo), Vector2(x, ilus.position.y + 80), ancho_titulo, 22, Config.C_TEXTO)
 
 	var izq := PANEL.position.x + 30
 	var ancho := PANEL.size.x - 60
 	var y := ilus.end.y + 26
-	FuentePixel.escribir(self, Vector2(izq, y), "EN EL JUEGO", 3.0, Config.C_OK)
+	FuentePixel.escribir(self, Vector2(izq, y), Ajustes.t("info_juego"), 3.0, Config.C_OK)
 	y += 24
-	y += _parrafo(e.juego, Vector2(izq, y), ancho, TAM_TEXTO, Color.WHITE) + 22
-	FuentePixel.escribir(self, Vector2(izq, y), "BIOLOGIA", 3.0, Config.C_OK)
+	y += _parrafo(Ajustes.elegir(e.juego), Vector2(izq, y), ancho, TAM_TEXTO, Color.WHITE) + 22
+	FuentePixel.escribir(self, Vector2(izq, y), Ajustes.t("info_bio"), 3.0, Config.C_OK)
 	y += 24
-	y += _parrafo(e.biologia, Vector2(izq, y), ancho, TAM_TEXTO, Color.WHITE) + 22
-	FuentePixel.escribir(self, Vector2(izq, y), "REFERENCIAS", 3.0, Config.C_OK)
+	y += _parrafo(Ajustes.elegir(e.biologia), Vector2(izq, y), ancho, TAM_TEXTO, Color.WHITE) + 22
+	FuentePixel.escribir(self, Vector2(izq, y), Ajustes.t("info_refs"), 3.0, Config.C_OK)
 	y += 24
 	refs_en_pantalla = []
 	for ref in e.refs:
@@ -186,7 +204,7 @@ func _draw() -> void:
 		refs_en_pantalla.append([caja, ref[1]])
 		y += alto + 10
 
-	FuentePixel.dibujar_texto(self, Vector2(vp.x / 2.0, vp.y - 26), "FLECHAS O MOUSE: ELEGIR   CLIC EN UNA REFERENCIA: ABRIR SU DOI   ESC: VOLVER", 2.0, Config.C_TEXTO_SUAVE, Config.C_TEXTO_SUAVE, 0.0, 0.0, false)
+	FuentePixel.dibujar_texto(self, Vector2(vp.x / 2.0, vp.y - 26), Ajustes.t("info_ayuda"), 2.0, Config.C_TEXTO_SUAVE, Config.C_TEXTO_SUAVE, 0.0, 0.0, false)
 
 
 # Párrafo en fuente legible, con 'pos' arriba a la izquierda. Devuelve su alto.

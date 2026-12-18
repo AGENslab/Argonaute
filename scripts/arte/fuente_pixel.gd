@@ -2,6 +2,7 @@ extends RefCounted
 # Fuente pixel art mínima de 5 píxeles de alto: mayúsculas A-Z, Ñ, números y signos.
 # Cada letra es una grilla de 5 filas; "#" = píxel encendido. Casi todas miden 3 de
 # ancho; M, N, Ñ y W son más anchas (4 o 5) para que se lean bien.
+# Una letra con más de 5 filas (la Ñ) dibuja las filas extra por encima de la línea.
 # Se usa para todo el texto del juego: secuencias de RNA, HUD, panel y menús.
 # Las minúsculas se muestran como mayúsculas y los acentos se quitan (Á -> A).
 # El texto se dibuja con borde oscuro y puede "bailar" (ondular) como una hebra,
@@ -22,7 +23,7 @@ const GLIFOS := {
 	"L": ["#..", "#..", "#..", "#..", "###"],
 	"M": ["#...#", "##.##", "#.#.#", "#...#", "#...#"],
 	"N": ["#..#", "##.#", "#.##", "#..#", "#..#"],
-	"Ñ": [".##.", "....", "##.#", "#.##", "#..#"],
+	"Ñ": ["####", "....", "#..#", "##.#", "#.##", "#..#", "#..#"],
 	"O": [".#.", "#.#", "#.#", "#.#", ".#."],
 	"P": ["##.", "#.#", "##.", "#..", "#.."],
 	"Q": [".#.", "#.#", "#.#", "##.", ".##"],
@@ -174,13 +175,14 @@ static func dibujar_en(lienzo: CanvasItem, esquina: Vector2, texto: String, px: 
 
 # Una letra: primero el borde oscuro, luego los píxeles de color
 static func _dibujar_glifo(lienzo: CanvasItem, esquina: Vector2, glifo: Array, px: float, color: Color, borde: Color) -> void:
+	var extra := glifo.size() - ALTO_GLIFO   # filas que van por encima (tilde de la Ñ)
 	for pasada in 2:
-		for fila in ALTO_GLIFO:
+		for fila in glifo.size():
 			var linea: String = glifo[fila]
 			for col in linea.length():
 				if linea[col] != "#":
 					continue
-				var pos := esquina + Vector2(col, fila) * px
+				var pos := esquina + Vector2(col, fila - extra) * px
 				if pasada == 0:
 					lienzo.draw_rect(Rect2(pos - Vector2.ONE, Vector2(px + 2, px + 2)), borde)
 				else:

@@ -10,17 +10,11 @@ const PX := 3.0               # tamaño de la letra normal del HUD
 const LINEA := 22.0           # alto de cada línea de texto
 const MAX_BLANCOS_LISTA := 8  # blancos que se listan como máximo (el resto se resume)
 
-# Tutorial de la primera partida: 3 pasos de 3 líneas
+# Tutorial de la primera partida: 3 pasos de 3 líneas (claves de textos.gd)
 const TUTORIAL := [
-	["ERES UNA PROTEINA ARGONAUTA.",
-	 "MUEVETE CON LAS FLECHAS.",
-	 "TOCA UN MIRNA (NARANJA) PARA CARGARLO."],
-	["CON UN MIRNA CARGADO, TOCA SUS MRNA BLANCO (AZUL).",
-	 "LOS BLANCOS BRILLAN CON UN ANILLO DORADO.",
-	 "CADA PAREJA ENCIENDE UNA CONEXION DE LA RED."],
-	["ESPACIO: LANZAR EL MIRNA.   B O SHIFT: TURBO.",
-	 "CUIDADO CON LOS IMITADORES (???) Y LAS RIBONUCLEASAS.",
-	 "COMPLETA LA RED DE AÑAÑUCA!"],
+	["tut_1_1", "tut_1_2", "tut_1_3"],
+	["tut_2_1", "tut_2_2", "tut_2_3"],
+	["tut_3_1", "tut_3_2", "tut_3_3"],
 ]
 
 var main
@@ -44,17 +38,17 @@ func _draw() -> void:
 # ---------- arriba: puntaje, tiempo, objetivo ----------
 func _dibujar_estado() -> void:
 	var lineas: Array = []   # cada una: [texto, color]
-	var tiempo_txt := "TIEMPO %d" % ceili(main.tiempo)
+	var tiempo_txt := Ajustes.t("hud_tiempo") % ceili(main.tiempo)
 	if main.sin_limite:
-		tiempo_txt = "MODO EXPLORAR, SIN TIEMPO"
-	lineas.append([tiempo_txt + "    ACIERTOS %d   ERRORES %d   RACHA %d" % [main.aciertos, main.errores, main.racha], Config.C_TEXTO])
+		tiempo_txt = Ajustes.t("hud_explorar")
+	lineas.append([tiempo_txt + Ajustes.t("hud_stats") % [main.aciertos, main.errores, main.racha], Config.C_TEXTO])
 	var n_hechas: int = main.hechas.size()
-	lineas.append(["RED %d/%d    MEDALLAS %d/%d    NIVEL %s" % [n_hechas, Red.total_parejas, main.medallas.size(), Red.parejas.size(), Red.ajuste("nombre")], Config.C_TEXTO])
+	lineas.append([Ajustes.t("hud_red") % [n_hechas, Red.total_parejas, main.medallas.size(), Red.parejas.size(), Ajustes.t(Red.ajuste("nombre"))], Config.C_TEXTO])
 	lineas.append(["", Config.C_TEXTO])
 
 	if main.cargando != "":
 		var mi: String = main.cargando
-		lineas.append(["CARGANDO %s > BUSCA SUS BLANCOS:" % Red.corto(mi), Config.C_MIRNA])
+		lineas.append([Ajustes.t("hud_cargando") % Red.corto(mi), Config.C_MIRNA])
 		# primero los pendientes, luego los ya hechos; como máximo MAX_BLANCOS_LISTA
 		var lista: Array = []
 		for m in Red.parejas[mi]:
@@ -66,9 +60,9 @@ func _dibujar_estado() -> void:
 		for i in mini(lista.size(), MAX_BLANCOS_LISTA):
 			lineas.append(lista[i])
 		if lista.size() > MAX_BLANCOS_LISTA:
-			lineas.append(["  ... Y %d MAS" % (lista.size() - MAX_BLANCOS_LISTA), Config.C_TEXTO_SUAVE])
+			lineas.append([Ajustes.t("hud_mas") % (lista.size() - MAX_BLANCOS_LISTA), Config.C_TEXTO_SUAVE])
 	else:
-		lineas.append(["TOCA UN MIRNA (NARANJA) PARA CARGARLO", Color.WHITE])
+		lineas.append([Ajustes.t("hud_toca"), Color.WHITE])
 
 	# fondo semitransparente para que el texto se lea sobre el juego
 	var alto_total := 70.0 + lineas.size() * LINEA
@@ -78,7 +72,7 @@ func _dibujar_estado() -> void:
 	FuentePixel.escribir(self, Vector2(26, 20), "* %d" % main.puntaje, 6.0, Config.C_OK)
 	if main.multiplicador() > 1:
 		var x := 26.0 + FuentePixel.ancho("* %d" % main.puntaje, 6.0) + 24.0
-		FuentePixel.dibujar_en(self, Vector2(x, 26), "COMBO X%d" % main.multiplicador(), 4.0, Config.C_MIRNA, Config.C_MRNA, main.reloj * 6, 2.0, false)
+		FuentePixel.dibujar_en(self, Vector2(x, 26), Ajustes.t("combo") % main.multiplicador(), 4.0, Config.C_MIRNA, Config.C_MRNA, main.reloj * 6, 2.0, false)
 
 	var y := 66.0
 	for l in lineas:
@@ -86,7 +80,7 @@ func _dibujar_estado() -> void:
 		y += LINEA
 
 	# ayuda abajo
-	FuentePixel.escribir(self, Vector2(26, size.y - 26), "FLECHAS: MOVER   B/SHIFT: TURBO   ESPACIO: LANZAR   R: REINICIAR   ESC: PAUSA", 2.0, Config.C_TEXTO_SUAVE)
+	FuentePixel.escribir(self, Vector2(26, size.y - 26), Ajustes.t("hud_ayuda"), 2.0, Config.C_TEXTO_SUAVE)
 
 
 # ---------- mensaje grande que aparece y se desvanece ----------
@@ -98,7 +92,9 @@ func _dibujar_banner() -> void:
 	if t > 0.9:
 		alfa = 1.0 - (t - 0.9) / (main.DURACION_BANNER - 0.9)
 	var c: Color = main.banner_color
-	FuentePixel.dibujar_texto(self, Vector2(size.x / 2.0, size.y * 0.30), main.banner_texto, 6.0, c, c, main.reloj * 6.0, 3.0, false, alfa)
+	# letra de 6 px, o más chica si el texto no cabe en la zona de juego
+	var px := minf(6.0, (size.x - 60.0) / FuentePixel.ancho(main.banner_texto, 1.0))
+	FuentePixel.dibujar_texto(self, Vector2(size.x / 2.0, size.y * 0.30), main.banner_texto, px, c, c, main.reloj * 6.0, 3.0, false, alfa)
 
 
 # ---------- tutorial ----------
@@ -108,12 +104,12 @@ func _dibujar_tutorial() -> void:
 	var caja := Rect2(Vector2(40, size.y / 2.0 - 130), Vector2(size.x - 80, 260))
 	_recuadro(caja, Config.C_OK)
 	var cx := size.x / 2.0
-	FuentePixel.dibujar_texto(self, Vector2(cx, caja.position.y + 40), "COMO JUGAR  %d/%d" % [paso + 1, TUTORIAL.size()], 5.0, Config.C_MIRNA, Config.C_MRNA, main.reloj * 4.0, 3.0, false)
+	FuentePixel.dibujar_texto(self, Vector2(cx, caja.position.y + 40), Ajustes.t("tut_titulo") % [paso + 1, TUTORIAL.size()], 5.0, Config.C_MIRNA, Config.C_MRNA, main.reloj * 4.0, 3.0, false)
 	var y := caja.position.y + 100
-	for linea in TUTORIAL[paso]:
-		FuentePixel.dibujar_texto(self, Vector2(cx, y), linea, PX, Color.WHITE, Color.WHITE, 0.0, 0.0, false)
+	for clave in TUTORIAL[paso]:
+		FuentePixel.dibujar_texto(self, Vector2(cx, y), Ajustes.t(clave), PX, Color.WHITE, Color.WHITE, 0.0, 0.0, false)
 		y += 32
-	FuentePixel.dibujar_texto(self, Vector2(cx, caja.end.y - 26), "ENTER: SIGUIENTE   ESC: SALTAR", 2.0, Config.C_TEXTO_SUAVE, Config.C_TEXTO_SUAVE, 0.0, 0.0, false)
+	FuentePixel.dibujar_texto(self, Vector2(cx, caja.end.y - 26), Ajustes.t("tut_ayuda"), 2.0, Config.C_TEXTO_SUAVE, Config.C_TEXTO_SUAVE, 0.0, 0.0, false)
 
 
 # ---------- resumen final ----------
@@ -121,25 +117,25 @@ func _dibujar_fin() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.72))
 	var cx := size.x / 2.0
 	var y := size.y * 0.20
-	FuentePixel.dibujar_texto(self, Vector2(cx, y), "FIN DEL TIEMPO", 8.0, Config.C_MIRNA, Config.C_MRNA, main.reloj * 4.0, 6.0, true)
+	FuentePixel.dibujar_texto(self, Vector2(cx, y), Ajustes.t("fin_titulo"), 8.0, Config.C_MIRNA, Config.C_MRNA, main.reloj * 4.0, 6.0, true)
 	y += 110
-	var puntos := "* %d PUNTOS" % main.puntaje
+	var puntos := Ajustes.t("fin_puntos") % main.puntaje
 	if main.es_record:
-		puntos += "  NUEVO RECORD!"
+		puntos += Ajustes.t("fin_record")
 	FuentePixel.dibujar_texto(self, Vector2(cx, y), puntos, 5.0, Config.C_OK, Config.C_OK, 0.0, 0.0, false)
 	y += 60
 	var lineas := [
-		"%d PAREJAS   %d ERRORES   RACHA MAXIMA %d   MEDALLAS %d" % [main.aciertos, main.errores, main.racha_max, main.medallas.size()],
-		"PAREJAS NUEVAS PARA TU RED: %d" % main.nuevas,
-		"TU RED DE AÑAÑUCA: %d DE %d PAREJAS (%d%%)" % [Progreso.descubiertas.size(), Red.total_completa, roundi(100.0 * Progreso.descubiertas.size() / Red.total_completa)],
+		Ajustes.t("fin_stats") % [main.aciertos, main.errores, main.racha_max, main.medallas.size()],
+		Ajustes.t("fin_nuevas") % main.nuevas,
+		Ajustes.t("fin_red") % [Progreso.descubiertas.size(), Red.total_completa, roundi(100.0 * Progreso.descubiertas.size() / Red.total_completa)],
 		"",
-		"A LA IZQUIERDA, LA RED QUE ARMASTE EN ESTA PARTIDA",
+		Ajustes.t("fin_izquierda"),
 	]
 	for l in lineas:
 		FuentePixel.dibujar_texto(self, Vector2(cx, y), l, PX, Color.WHITE, Color.WHITE, 0.0, 0.0, false)
 		y += 30
 	y += 30
-	FuentePixel.dibujar_texto(self, Vector2(cx, y), "ENTER: JUGAR DE NUEVO   ESC: MENU", 4.0, Config.C_OK, Config.C_OK, 0.0, 0.0, false)
+	FuentePixel.dibujar_texto(self, Vector2(cx, y), Ajustes.t("fin_ayuda"), 4.0, Config.C_OK, Config.C_OK, 0.0, 0.0, false)
 
 
 # Recuadro pixel art: relleno oscuro, borde de 4 px y esquinas recortadas

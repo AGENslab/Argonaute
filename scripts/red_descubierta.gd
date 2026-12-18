@@ -31,8 +31,8 @@ func _ready() -> void:
 	var grafo := Grafo.new()
 	grafo.main = self
 	grafo.size = get_viewport_rect().size
-	grafo.titulo = "TU RED DE AÑAÑUCA"
-	grafo.subtitulo = "%d DE %d PAREJAS DESCUBIERTAS (%d%%)    MEDALLAS %d DE %d    PASA EL MOUSE O HAZ CLIC EN UN NODO" % [
+	grafo.titulo = "red_titulo"
+	grafo.subtitulo = Ajustes.t("red_sub") % [
 		n, Red.total_completa, roundi(100.0 * n / Red.total_completa), medallas.size(), Red.completa.size()]
 	grafo.con_boton_volver = true
 	grafo.volver.connect(_volver)
