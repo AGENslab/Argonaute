@@ -1,2 +1,6 @@
 # Caché del editor de Godot (se regenera sola)
 .godot/
+# Exportaciones (las genera Godot o el workflow de GitHub)
+build/
+# Pruebas y capturas locales
+pruebas/

@@ -1,7 +1,7 @@
 # Argonaute
 
 <p align="center">
-  <img src="docs/titulo.gif" alt="Argonauta: título del juego en pixel art" width="880">
+  <img src="docs/titulo.gif" alt="Argonauta: título del juego en pixel art" width="900">
 </p>
 
 **Un juego en pixel art para explorar de forma interactiva la red de regulación miRNA–mRNA de Añañuca.**
@@ -10,11 +10,14 @@ Argonaute convierte una red de regulación génica en un mapa que se recorre jug
 
 ## Lo más importante: la red de Añañuca
 
-La red que se juega **no es inventada**. Es una red de regulación real, generada *in silico* a partir de **datos propios de Añañuca**. Contiene 250 parejas candidatas miRNA → mRNA, elegidas porque su expresión va en sentido inverso: cuando el miRNA sube, su mRNA blanco baja, y al revés.
+La red que se juega **no es inventada**. Es una red de regulación real, generada *in silico* a partir de **datos propios de Añañuca**: 31 miRNA, 192 mRNA y 250 parejas candidatas miRNA → mRNA, elegidas porque su expresión va en sentido inverso (cuando el miRNA sube, su mRNA blanco baja, y al revés).
 
 - Cada miRNA del juego (`miR-…`) es un miRNA identificado en Añañuca.
 - Cada mRNA (`DN…`) es un transcrito ensamblado con Trinity a partir de los datos de RNA-seq de Añañuca.
-- El panel izquierdo muestra la red completa. Mientras juegas se resaltan el miRNA que llevas cargado, sus blancos y las parejas que ya encontraste. Cuando completas todos los blancos de un miRNA, ese miRNA recibe una medalla.
+- **El panel de la red es interactivo**: pasar el mouse sobre un nodo resalta su vecindario, y un clic abre su ficha con sus blancos o reguladores, su log2FC, su padj y el sentido de la expresión.
+- **Tu red se guarda entre partidas.** Cada pareja que encuentras se suma a tu red de Añañuca, que puedes recorrer completa desde el menú, en **Red descubierta**.
+- El modo **Explorar** recorre la red completa sin tiempo ni castigos: sirve para presentarla con calma.
+- La pantalla **Información** explica, con un lenguaje más formal, cada elemento del juego (Argonauta, miRNA, mRNA blanco, corte, imitadores, ribonucleasas, co-regulación y la red de Añañuca), con su base biológica y referencias a artículos científicos. Un clic en una referencia abre su DOI.
 
 El objetivo es **ver e interactuar con la red de regulación de Añañuca** de una forma más intuitiva que una tabla o un grafo estático.
 
@@ -24,7 +27,23 @@ El objetivo es **ver e interactuar con la red de regulación de Añañuca** de u
 
 Argonaute también sirve para mostrar, de forma divulgativa, lo que busca representar **miRTwin**: predecir qué miRNA regula a qué mRNA. En la célula, esa búsqueda la hace la proteína Argonauta. Carga un miRNA, recorre el citoplasma buscando un mRNA complementario y, cuando lo encuentra, lo corta. En plantas, AGO1 conserva su miRNA después de cortar un blanco, así que puede seguir buscando otros. El juego reproduce esa mecánica: después de una pareja correcta, el miRNA sigue cargado.
 
+Otros elementos del juego también tienen base biológica:
+
+- **Imitadores de blanco** (`???`): en plantas existen RNA señuelo (*target mimics*, como IPS1) que secuestran miRNA. En el juego parecen mRNA, pero si los tocas con un miRNA cargado, te lo quitan. Cada tanto parpadean en violeta y se delatan.
+- **Ribonucleasas**: enzimas que degradan RNA. Si llevas un miRNA y estás cerca, te persiguen.
+- **Co-regulación**: cortar un mRNA regulado por varios miRNA da un punto extra.
+- **Expresión**: los mRNA con mayor |log2FC| aparecen más seguido en el mapa.
+
 El juego prioriza la diversión y la intuición por sobre el detalle molecular. Las secuencias que se ven en pantalla (A, U, C, G) son decorativas y aleatorias. Lo que define una pareja correcta es la red de Añañuca.
+
+## Jugar en el navegador
+
+El proyecto trae configurada la exportación web (`export_presets.cfg`). Para publicarla en GitHub Pages en cada push a `main`:
+
+1. Agrega el workflow `.github/workflows/web.yml`, que descarga Godot, exporta el juego y lo publica.
+2. En GitHub, una sola vez: **Settings → Pages → Source: GitHub Actions**.
+
+El juego queda en `https://<usuario-u-organización>.github.io/Argonaute/`.
 
 ## Cómo jugar
 
@@ -33,14 +52,28 @@ El juego prioriza la diversión y la intuición por sobre el detalle molecular. 
 | Flechas | Mover la Argonauta |
 | B / Shift | Turbo |
 | Espacio | Lanzar el miRNA cargado (sale hacia atrás de la dirección en que avanzas) |
-| Esc | Pausa (reanudar, reiniciar o salir) |
+| Esc | Pausa (reanudar, reiniciar, menú principal o salir) |
 | R | Reiniciar la partida |
+| Mouse | Explorar el panel de la red y elegir en los menús |
 
 - Toca un **miRNA** (naranja, secuencia corta) para cargarlo.
-- Con un miRNA cargado, toca uno de sus **mRNA blanco** (azul, secuencia larga). Los blancos brillan con un anillo dorado.
-- Pareja correcta: **+1**. Pareja incorrecta: **−1**.
+- Con un miRNA cargado, toca uno de sus **mRNA blanco** (azul, secuencia larga). Al cargar un miRNA, siempre queda uno de sus blancos pendientes cerca de ti.
+- Los blancos brillan con un anillo dorado (si esa pareja ya la hiciste en la partida, el anillo es más tenue), y una flecha dorada en el borde de la pantalla apunta a los que están fuera de la vista.
+- Pareja correcta: **+1** (+1 extra si el mRNA está co-regulado). Cada 3 aciertos seguidos sube el **combo** (hasta ×4).
+- Pareja incorrecta: **−1** y se corta la racha.
 - Completa todos los blancos de un miRNA para ganar una **medalla** y **+20 s**.
-- Cada partida dura 2 minutos.
+- La primera partida empieza con un tutorial corto.
+
+### Dificultades
+
+| | Red | Pista (anillo dorado) | Enemigos | Tiempo |
+|---|---|---|---|---|
+| **Fácil** | 7 miRNA conectados entre sí, con 2 a 5 blancos cada uno | Siempre | Ninguno | 150 s |
+| **Medio** | 15 miRNA conectados (hasta 12 blancos) | A los 3 s de cargar el miRNA | 1 imitador y 1 ribonucleasa | 120 s |
+| **Difícil** | La red completa (250 parejas) | A los 3 s de cargar el miRNA | 2 imitadores y 2 ribonucleasas; un error resta 3 s | 120 s |
+| **Explorar** | La red completa | Siempre | Ninguno, sin castigos | Sin límite |
+
+En Fácil y Medio la subred cambia en cada partida, pero siempre es un trozo conectado de la red real de Añañuca.
 
 ## Cómo ejecutarlo
 
@@ -48,38 +81,44 @@ El juego prioriza la diversión y la intuición por sobre el detalle molecular. 
 2. Abre la carpeta del repositorio desde el gestor de proyectos de Godot (`project.godot`).
 3. Presiona **F5**. El juego parte en la pantalla de inicio.
 
+Para exportar a mano a la web: *Proyecto → Exportar → Web* (el preset ya está configurado e incluye el TSV de la red).
+
 ## Estructura
 
 ```
 Argonaute/
 ├── project.godot
+├── export_presets.cfg              # exportación web (incluye data/*.tsv)
 ├── data/
 │   └── top250_inverse_plant_miRNA_mRNA_pairs.tsv   # la red de Añañuca
 ├── scenes/
-│   ├── inicio.tscn          # escena principal: pantalla de inicio
-│   └── main.tscn            # la partida
+│   ├── inicio.tscn                 # escena principal: pantalla de inicio
+│   ├── main.tscn                   # la partida
+│   ├── red_descubierta.tscn        # tu red acumulada
+│   └── informacion.tscn            # fichas formales con referencias
 ├── scripts/
-│   ├── main.gd              # lógica del juego
-│   ├── grafo.gd             # panel con la red miRNA ⇄ mRNA
-│   ├── inicio.gd            # pantalla de inicio y menú de pausa
-│   └── arte/                # todo el pixel art, dibujado con código
+│   ├── config.gd                   # constantes compartidas (colores, mapa, archivos)
+│   ├── main.gd                     # lógica de la partida
+│   ├── hud.gd                      # puntaje, objetivo, mensajes, tutorial y resumen final
+│   ├── grafo.gd                    # panel interactivo con la red miRNA ⇄ mRNA
+│   ├── inicio.gd                   # inicio, selección de dificultad y pausa
+│   ├── red_descubierta.gd          # pantalla con la red acumulada entre partidas
+│   ├── informacion.gd              # fichas de cada elemento: biología y referencias
+│   ├── autoload/
+│   │   ├── red.gd                  # lee la red y arma la subred de cada dificultad
+│   │   ├── progreso.gd             # guarda parejas descubiertas, récords y tutorial
+│   │   └── sonido.gd               # efectos chiptune sintetizados con código
+│   └── arte/                       # todo el pixel art, dibujado con código
 │       ├── argonauta.gd
+│       ├── ribonucleasa.gd
 │       ├── fuente_pixel.gd
 │       └── fondo.gd
 └── docs/
-    └── titulo.gif           # imagen de este README
+    └── titulo.gif                  # imagen de este README
 ```
 
-| Archivo | Contenido |
-|---|---|
-| `data/top250_inverse_plant_miRNA_mRNA_pairs.tsv` | La red de Añañuca: parejas miRNA–mRNA con su log2FC, padj y dirección de expresión |
-| `scripts/main.gd` | El juego: mapa, movimiento, colisiones, puntaje, medallas, animaciones y pausa |
-| `scripts/grafo.gd` | Panel con la red miRNA ⇄ mRNA, que se va iluminando durante la partida |
-| `scripts/inicio.gd` | Pantalla de inicio y menú de pausa |
-| `scripts/arte/argonauta.gd` | Sprite pixel art de la Argonauta (dos cuadros animados) |
-| `scripts/arte/fuente_pixel.gd` | Fuente pixel art de 3×5 para las secuencias y los textos del menú |
-| `scripts/arte/fondo.gd` | Fondo pixel art de una célula vegetal: pared celular, vacuola, cloroplastos, mitocondrias, retículo y ribosomas |
+Para usar otra red, deja en `data/` un TSV con las columnas `miRNA`, `target_gene`, `mirna_log2FC`, `mirna_padj`, `mrna_log2FC`, `mrna_padj` y `direction`, y actualiza `ARCHIVO_PAREJAS` en `scripts/config.gd`.
 
-Para usar otra red, deja en `data/` un TSV con las columnas `miRNA` y `target_gene`, y actualiza `ARCHIVO_PAREJAS` en `scripts/main.gd`.
+El progreso se guarda en `user://progreso.cfg` (la carpeta de datos de Godot de cada sistema; en la web, en el almacenamiento del navegador).
 
-Todo el arte del juego se dibuja con código: no usa imágenes externas.
+Todo el arte y el sonido del juego se generan con código: no usa imágenes ni audios externos.

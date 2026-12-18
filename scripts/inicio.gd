@@ -1,61 +1,83 @@
 extends Node2D
-# Menú en pixel art. Se usa de dos formas:
-# - Pantalla de inicio (escena inicio.tscn): "Iniciar partida" y "Salir del juego".
-# - Menú de pausa (modo_pausa = true): main.gd lo crea encima del juego al apretar Esc,
-#   con "Reanudar juego", "Reiniciar" y "Salir del juego".
+# Menú en pixel art. Tiene tres modos:
+# - "inicio"     : pantalla de inicio (escena inicio.tscn).
+# - "dificultad" : elegir Fácil, Medio, Difícil (red completa) o Explorar (sin tiempo).
+# - "pausa"      : main.gd lo crea encima del juego al apretar Esc.
 # Título grande con las letras "bailando" como una hebra de RNA
 # (letras alternadas naranja/azul, los colores de miRNA y mRNA).
-# Controles: flechas arriba/abajo + Enter (o Espacio), o el mouse. En pausa, Esc reanuda.
+# Controles: flechas arriba/abajo + Enter (o Espacio), o el mouse. Esc vuelve atrás.
 
+const Config := preload("res://scripts/config.gd")
 const FuentePixel := preload("res://scripts/arte/fuente_pixel.gd")
 const Argonauta := preload("res://scripts/arte/argonauta.gd")
 const Fondo := preload("res://scripts/arte/fondo.gd")
 
 const TITULO := "ARGONAUTA"
-const OPCIONES_INICIO := ["INICIAR PARTIDA", "SALIR DEL JUEGO"]
-const OPCIONES_PAUSA := ["REANUDAR JUEGO", "REINICIAR", "SALIR DEL JUEGO"]
+# Cada opción: [texto, acción]
+const OPCIONES_INICIO := [["INICIAR PARTIDA", "jugar"], ["RED DESCUBIERTA", "red"], ["INFORMACION", "info"], ["SALIR DEL JUEGO", "salir"]]
+const OPCIONES_DIFICULTAD := [["FACIL", "facil"], ["MEDIO", "medio"], ["DIFICIL - RED COMPLETA", "dificil"],
+	["EXPLORAR - SIN TIEMPO", "explorar"], ["VOLVER", "volver"]]
+const OPCIONES_PAUSA := [["REANUDAR JUEGO", "reanudar"], ["REINICIAR", "reiniciar"],
+	["MENU PRINCIPAL", "menu"], ["SALIR DEL JUEGO", "salir"]]
+# Descripción que aparece abajo al marcar cada dificultad
+const DESCRIPCIONES := {
+	"facil": "7 MIRNA CONECTADOS, 150 S Y PISTAS SIEMPRE",
+	"medio": "15 MIRNA, 120 S, PISTA A LOS 3 S, 1 IMITADOR Y 1 RIBONUCLEASA",
+	"dificil": "LA RED COMPLETA (250 PAREJAS), PISTA A LOS 3 S, 2 IMITADORES, 2 RIBONUCLEASAS, ERROR -3 S",
+	"explorar": "LA RED COMPLETA SIN TIEMPO NI CASTIGOS, PARA RECORRERLA CON CALMA",
+}
 
-const PX_TITULO := 14.0        # tamaño de cada píxel de las letras del título
-const ONDA_TITULO := 14.0      # cuánto bailan las letras del título
-const PX_OPCION := 5.0         # tamaño de cada píxel del texto de las opciones
-const PX_BORDE := 5.0          # grosor (en pantalla) de cada píxel del borde de los recuadros
-const TAM_RECUADRO := Vector2(460, 80)
-const SEPARACION := 30         # espacio vertical entre recuadros
+const PX_TITULO := 14.0       # tamaño de cada píxel de las letras del título
+const ONDA_TITULO := 14.0     # cuánto bailan las letras del título
+const PX_OPCION := 5.0
+const PX_BORDE := 5.0
+const TAM_RECUADRO := Vector2(560, 64)
+const SEPARACION := 18
 
-const C_MIRNA := Color("ff9f1c")
-const C_MRNA := Color("4cc9f0")
-const C_OK := Color("ffd166")
-const C_RELLENO := Color("101830")
-const C_BORDE := Color("3a4a70")
-const C_TEXTO := Color("c8d2ea")
-
-var modo_pausa := false        # true = menú de pausa sobre el juego (lo asigna main.gd)
-var opciones: Array = []       # textos de las opciones del modo actual
-var cerrando := false          # true mientras se cierra la pausa (evita elegir dos veces)
-var seleccion := 0             # índice de la opción marcada
+var modo := "inicio"          # "inicio", "dificultad" o "pausa" (main.gd asigna "pausa")
+var opciones: Array = []
+var cerrando := false         # true mientras se cierra la pausa (evita elegir dos veces)
+var seleccion := 0
 var reloj := 0.0
 var textura_fondo: ImageTexture
-var recuadros: Array = []      # Rect2 de cada opción (para el mouse)
+var recuadros: Array = []     # Rect2 de cada opción (para el mouse)
 var ultimo_mouse := Vector2.ZERO
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if modo_pausa:
-		opciones = OPCIONES_PAUSA
-	else:
-		opciones = OPCIONES_INICIO
+	if modo != "pausa":
 		# Mismo fondo que el juego (la célula), para que se sienta parte del mismo mundo
-		textura_fondo = Fondo.crear_textura(Vector2(2400, 1800), 110, 1401)
+		textura_fondo = Fondo.crear_textura(Config.MAPA, Config.PARED, Config.SEMILLA_FONDO)
+	_cambiar_modo(modo)
+
+
+func _cambiar_modo(nuevo: String) -> void:
+	modo = nuevo
+	seleccion = 0
+	opciones = []
+	var fuente: Array = OPCIONES_INICIO
+	if modo == "dificultad":
+		fuente = OPCIONES_DIFICULTAD
+	elif modo == "pausa":
+		fuente = OPCIONES_PAUSA
+	for o in fuente:
+		# en la versión web no se puede cerrar el juego: se oculta "Salir"
+		if o[1] == "salir" and OS.has_feature("web"):
+			continue
+		opciones.append(o)
 	_calcular_recuadros()
 
 
 func _calcular_recuadros() -> void:
 	var vp := get_viewport_rect().size
 	recuadros.clear()
-	for i in opciones.size():
+	var n := opciones.size()
+	var alto_total := n * TAM_RECUADRO.y + (n - 1) * SEPARACION
+	var y0 := maxf(vp.y * 0.46, vp.y - 110 - alto_total)
+	for i in n:
 		var x := vp.x / 2.0 - TAM_RECUADRO.x / 2.0
-		var y := vp.y * 0.55 + i * (TAM_RECUADRO.y + SEPARACION)
+		var y := y0 + i * (TAM_RECUADRO.y + SEPARACION)
 		recuadros.append(Rect2(Vector2(x, y), TAM_RECUADRO))
 
 
@@ -65,16 +87,23 @@ func _process(delta: float) -> void:
 	if cerrando:
 		return
 
-	# Teclado
 	if Input.is_action_just_pressed("ui_down"):
 		seleccion = (seleccion + 1) % opciones.size()
+		Sonido.tocar("mover")
 	if Input.is_action_just_pressed("ui_up"):
 		seleccion = (seleccion - 1 + opciones.size()) % opciones.size()
+		Sonido.tocar("mover")
 	if Input.is_action_just_pressed("ui_accept"):
 		_elegir(seleccion)
-	# En pausa, Esc reanuda (se ignora el primer instante: es el mismo Esc que abrió el menú)
-	if modo_pausa and reloj > 0.1 and Input.is_action_just_pressed("ui_cancel"):
-		_reanudar()
+		return
+	# Esc: en pausa reanuda (se ignora el primer instante: es el mismo Esc que abrió el menú);
+	# en la selección de dificultad vuelve al inicio
+	if reloj > 0.1 and Input.is_action_just_pressed("ui_cancel"):
+		if modo == "pausa":
+			_reanudar()
+		elif modo == "dificultad":
+			Sonido.tocar("mover")
+			_cambiar_modo("inicio")
 
 	# Mouse: solo cuando se mueve, pasar por encima marca la opción
 	# (así no le gana al teclado si el mouse quedó quieto sobre un recuadro)
@@ -82,8 +111,9 @@ func _process(delta: float) -> void:
 	if mouse != ultimo_mouse:
 		ultimo_mouse = mouse
 		for i in recuadros.size():
-			if recuadros[i].has_point(mouse):
+			if recuadros[i].has_point(mouse) and seleccion != i:
 				seleccion = i
+				Sonido.tocar("mover")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -94,18 +124,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		for i in recuadros.size():
 			if recuadros[i].has_point(mouse):
 				_elegir(i)
+				return
 
 
 func _elegir(i: int) -> void:
-	var opcion: String = opciones[i]
-	if opcion == "INICIAR PARTIDA":
+	var accion: String = opciones[i][1]
+	Sonido.tocar("aceptar")
+	if accion == "jugar":
+		_cambiar_modo("dificultad")
+	elif accion == "red":
+		get_tree().change_scene_to_file("res://scenes/red_descubierta.tscn")
+	elif accion == "info":
+		get_tree().change_scene_to_file("res://scenes/informacion.tscn")
+	elif accion == "volver":
+		_cambiar_modo("inicio")
+	elif Red.DIFICULTADES.has(accion):
+		Red.dificultad = accion
 		get_tree().change_scene_to_file("res://scenes/main.tscn")
-	elif opcion == "REANUDAR JUEGO":
+	elif accion == "reanudar":
 		_reanudar()
-	elif opcion == "REINICIAR":
+	elif accion == "reiniciar":
 		get_tree().paused = false
 		get_tree().reload_current_scene()
-	else:   # SALIR DEL JUEGO
+	elif accion == "menu":
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/inicio.tscn")
+	else:   # salir
 		get_tree().quit()
 
 
@@ -124,62 +168,68 @@ func _draw() -> void:
 	var vp := get_viewport_rect().size
 
 	# Fondo: en inicio, un trozo de la célula; en pausa, el juego detenido detrás.
-	# En ambos casos se oscurece para que el menú resalte.
-	if modo_pausa:
+	if modo == "pausa":
 		draw_rect(Rect2(Vector2.ZERO, vp), Color(0, 0, 0, 0.65))
 	else:
-		draw_texture_rect(textura_fondo, Rect2(Vector2(-400, -450), Vector2(2400, 1800)), false)
+		draw_texture_rect(textura_fondo, Rect2(Vector2(-400, -450), Config.MAPA), false)
 		draw_rect(Rect2(Vector2.ZERO, vp), Color(0, 0, 0, 0.55))
 
-	# Título bailando (naranja = miRNA, azul = mRNA)
-	var centro_titulo := Vector2(vp.x / 2.0, vp.y * 0.27)
-	FuentePixel.dibujar_texto(self, centro_titulo, TITULO, PX_TITULO, C_MIRNA, C_MRNA, reloj * 4.0, ONDA_TITULO, true)
-
-	# La Argonauta a cada lado del título, alternando sus dos cuadros
+	# Título bailando (naranja = miRNA, azul = mRNA) con una Argonauta a cada lado
+	var centro_titulo := Vector2(vp.x / 2.0, vp.y * 0.2)
+	FuentePixel.dibujar_texto(self, centro_titulo, TITULO, PX_TITULO, Config.C_MIRNA, Config.C_MRNA, reloj * 4.0, ONDA_TITULO, true)
 	var cuadro: Array = Argonauta.NORMAL
 	if int(reloj) % 2 == 1:
 		cuadro = Argonauta.ESTRECHO
 	var mitad := FuentePixel.ancho(TITULO, PX_TITULO) / 2.0
-	Argonauta.dibujar(self, centro_titulo + Vector2(-mitad - 90, 0), cuadro, 6.0, Color("101830"), Color.WHITE, 0.0)
-	Argonauta.dibujar(self, centro_titulo + Vector2(mitad + 90, 0), cuadro, 6.0, C_MIRNA, Color.WHITE, 0.0)
-	if modo_pausa:
-		FuentePixel.dibujar_texto(self, centro_titulo + Vector2(0, 130), "PAUSA", 6.0, Color.WHITE, Color.WHITE, 0.0, 0.0, false)
+	Argonauta.dibujar(self, centro_titulo + Vector2(-mitad - 90, 0), cuadro, 6.0, Config.C_SURCO, Color.WHITE, 0.0)
+	Argonauta.dibujar(self, centro_titulo + Vector2(mitad + 90, 0), cuadro, 6.0, Config.C_MIRNA, Color.WHITE, 0.0)
+
+	var subtitulo := "LA RED DE REGULACION DE AÑAÑUCA"
+	if modo == "pausa":
+		subtitulo = "PAUSA"
+	elif modo == "dificultad":
+		subtitulo = "ELIGE LA DIFICULTAD"
+	FuentePixel.dibujar_texto(self, centro_titulo + Vector2(0, 120), subtitulo, 4.0, Color.WHITE, Color.WHITE, 0.0, 0.0, false)
 
 	# Opciones
 	for i in opciones.size():
 		var r: Rect2 = recuadros[i]
 		var marcada := i == seleccion
-		var color_borde := C_BORDE
-		var color_texto := C_TEXTO
+		var color_borde := Color("3a4a70")
+		var color_texto := Config.C_TEXTO
 		var onda := 0.0
 		if marcada:
-			color_borde = C_OK
+			color_borde = Config.C_OK
 			color_texto = Color.WHITE
 			onda = 3.0   # la opción marcada también baila un poco
 			r.position.y -= round(abs(sin(reloj * 6.0)) * 4.0)   # pequeño salto
-		_recuadro(r, color_borde, C_RELLENO)
-		FuentePixel.dibujar_texto(self, r.get_center(), opciones[i], PX_OPCION, color_texto, color_texto, reloj * 5.0, onda, false)
-		if marcada:   # flecha pixel art a la izquierda
-			_flecha(Vector2(r.position.x - 40, r.get_center().y), C_OK)
+		_recuadro(r, color_borde, Config.C_SURCO)
+		FuentePixel.dibujar_texto(self, r.get_center(), opciones[i][0], PX_OPCION, color_texto, color_texto, reloj * 5.0, onda, false)
+		if marcada:
+			_flecha(Vector2(r.position.x - 40, r.get_center().y), Config.C_OK)
 
-	# Ayuda abajo
-	var ayuda := "FLECHAS Y ENTER O MOUSE"
-	if modo_pausa:
-		ayuda = "FLECHAS Y ENTER O MOUSE   ESC REANUDA"
-	FuentePixel.dibujar_texto(self, Vector2(vp.x / 2.0, vp.y - 50), ayuda, 3.0, C_BORDE.lightened(0.3), C_BORDE.lightened(0.3), 0.0, 0.0, false)
+	# Abajo: descripción de la dificultad marcada (con el récord) o ayuda
+	var ayuda := "FLECHAS Y ENTER, O EL MOUSE"
+	if modo == "pausa":
+		ayuda = "FLECHAS Y ENTER, O EL MOUSE.   ESC: REANUDAR"
+	var accion: String = opciones[seleccion][1]
+	if modo == "dificultad" and DESCRIPCIONES.has(accion):
+		var desc: String = DESCRIPCIONES[accion]
+		if Progreso.records.has(accion):
+			desc += "   RECORD: %d" % Progreso.records[accion]
+		FuentePixel.dibujar_texto(self, Vector2(vp.x / 2.0, vp.y - 72), desc, 3.0, Config.C_OK, Config.C_OK, 0.0, 0.0, false)
+		ayuda = "FLECHAS Y ENTER, O EL MOUSE.   ESC: VOLVER"
+	FuentePixel.dibujar_texto(self, Vector2(vp.x / 2.0, vp.y - 34), ayuda, 3.0, Config.C_TEXTO_SUAVE, Config.C_TEXTO_SUAVE, 0.0, 0.0, false)
 
 
-# Recuadro pixel art: relleno, borde grueso y esquinas recortadas (sin curvas)
+# Recuadro pixel art: relleno, borde grueso, esquinas recortadas y sombra
 func _recuadro(r: Rect2, borde: Color, relleno: Color) -> void:
 	var p := PX_BORDE
-	# relleno (deja libres las esquinas)
 	draw_rect(Rect2(r.position + Vector2(p, p), r.size - Vector2(2 * p, 2 * p)), relleno)
-	# bordes: arriba, abajo, izquierda, derecha (sin tocar las esquinas)
 	draw_rect(Rect2(r.position + Vector2(p, 0), Vector2(r.size.x - 2 * p, p)), borde)
 	draw_rect(Rect2(r.position + Vector2(p, r.size.y - p), Vector2(r.size.x - 2 * p, p)), borde)
 	draw_rect(Rect2(r.position + Vector2(0, p), Vector2(p, r.size.y - 2 * p)), borde)
 	draw_rect(Rect2(r.position + Vector2(r.size.x - p, p), Vector2(p, r.size.y - 2 * p)), borde)
-	# sombra inferior para dar volumen
 	draw_rect(Rect2(r.position + Vector2(p, r.size.y), Vector2(r.size.x - 2 * p, p)), Color(0, 0, 0, 0.5))
 
 
