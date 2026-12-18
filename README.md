@@ -122,3 +122,9 @@ Para usar otra red, deja en `data/` un TSV con las columnas `miRNA`, `target_gen
 El progreso se guarda en `user://progreso.cfg` (la carpeta de datos de Godot de cada sistema; en la web, en el almacenamiento del navegador).
 
 Todo el arte y el sonido del juego se generan con código: no usa imágenes ni audios externos.
+
+## Desarrollado por
+
+- Gabriel Cabas ([GabrielCabas](https://github.com/GabrielCabas))
+- Felipe Gómez ([Felipe1401](https://github.com/Felipe1401))
+- Estefanía Jara ([Estefijara](https://github.com/Estefijara))
