@@ -2,14 +2,23 @@ extends Node2D
 # El jugador es una proteína (tipo Argonauta) en un mapa 2D más grande que la pantalla.
 # - Toca un miRNA para cargarlo (solo uno a la vez). Espacio lo suelta.
 # - Con un miRNA cargado, toca un mRNA:
-#     pareja permitida  -> +1 punto, ambos desaparecen y aparecen nuevos
+#     pareja permitida  -> +1 punto, el mRNA se corta y desaparece; el miRNA SIGUE cargado
+#                          (como AGO1 en plantas: tras cortar un blanco puede buscar otro)
 #     pareja prohibida  -> -1 punto (con pausa corta para no restar en cada frame)
 # Controles: flechas, B/Shift = turbo, Espacio = soltar miRNA, R = reiniciar (Enter también al final).
 
 const MAPA := Vector2(2400, 1800)
 const VEL_JUGADOR := 320.0
 const RADIO_JUGADOR := 28.0
-const RADIO_ENTIDAD := 20.0
+# Hitbox ovalada de las entidades: semiejes (mitad del ancho, mitad del alto).
+# Siguen la forma de la secuencia escrita; el miRNA es más pequeño que el mRNA.
+const HITBOX_MIRNA := Vector2(30, 14)
+const HITBOX_MRNA := Vector2(60, 18)
+# Aspecto de las entidades: secuencias al azar de A/U/C/G en fuente pixel art
+const FuentePixel := preload("res://fuente_pixel.gd")
+const PX_LETRA := 3.0 # cada píxel de letra mide 3x3 en pantalla
+const LARGO_MIRNA := 5 # bases que se muestran en un miRNA
+const LARGO_MRNA := 10 # bases que se muestran en un mRNA (se nota que es más largo)
 const N_MIRNA := 8
 const N_MRNA := 14
 const TIEMPO_PARTIDA := 120.0
@@ -27,10 +36,25 @@ const MIN_INT := Vector2(PARED, PARED)
 const MAX_INT := MAPA - Vector2(PARED, PARED)
 
 const C_MIRNA := Color("ff9f1c")
-const C_MRNA := Color("2ec4b6")
+const C_MRNA := Color("4cc9f0") # azul cielo (distinto del azul del jugador)
 const C_JUGADOR := Color("4d96ff")
 const C_OK := Color("ffd166")
 const C_ERROR := Color("ef476f")
+
+# Sprite pixel art del jugador (dos cuadros que se alternan)
+const Argonauta := preload("res://argonauta.gd")
+# Fondo pixel art (célula vegetal), generado una vez al iniciar
+const Fondo := preload("res://fondo.gd")
+const SEMILLA_FONDO := 1401   # misma semilla = misma célula en cada partida
+const TAM_PIXEL := 4.0       # cada píxel del sprite mide 4x4 en pantalla (16 px -> 64)
+const PERIODO_ANIM := 1.0    # segundos que dura cada cuadro
+const C_SURCO := Color("101830")   # surco vacío
+# Animaciones del miRNA al capturarlo y al lanzarlo
+const DURACION_CAPTURA := 0.3   # segundos que tarda en entrar al surco
+const DURACION_LANZAMIENTO := 0.35   # segundos que tarda en salir disparado
+const DISTANCIA_LANZAMIENTO := 140.0   # qué tan lejos queda al lanzarlo
+const VEL_TRAS_LANZAR := 60.0   # sigue flotando en esa dirección
+const DURACION_GOLPE := 0.25   # la proteína se infla un instante
 
 # Tabla de parejas permitidas (miRNA -> [mRNAs blanco]), cargada desde el TSV
 const ARCHIVO_PAREJAS := "res://top250_inverse_plant_miRNA_mRNA_pairs.tsv"
@@ -39,6 +63,7 @@ var total_parejas := 0
 
 var jugador_pos := MAPA / 2
 var cargando := ""            # nombre del miRNA cargado ("" = nada)
+var sec_cargada := ""         # secuencia del miRNA cargado (se conserva al lanzarlo)
 var entidades: Array = []     # cada una: {tipo, nombre, pos, vel}
 var puntaje := 0
 var aciertos := 0
@@ -55,6 +80,8 @@ var turbo := 0.0              # tiempo restante de aceleración
 var dir_turbo := Vector2.RIGHT
 var ultima_dir := Vector2.RIGHT   # última dirección de movimiento (si B se aprieta quieto)
 var estela: Array = []        # posiciones recientes del jugador durante el turbo
+var animaciones: Array = []   # miRNA en vuelo: {tipo, nombre, desde, hasta, dir, t}
+var golpe := 0.0              # > 0 mientras la proteína está "inflada"
 
 var camara := Camera2D.new()
 var lbl_puntaje := Label.new()
@@ -62,6 +89,7 @@ var lbl_info := Label.new()
 var lbl_banner := Label.new()
 var lbl_fin := Label.new()
 var tween_banner: Tween
+var textura_fondo: ImageTexture
 
 static func corto(n: String) -> String:
 	return n.replace("new_ananuca_", "miR-").replace("TRINITY_", "")
@@ -79,6 +107,8 @@ func _estilo(tam: int, color := Color.WHITE, borde := 6) -> LabelSettings:
 
 func _ready() -> void:
 	randomize()
+	textura_fondo = Fondo.crear_textura(MAPA, PARED, SEMILLA_FONDO)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # ampliar sin suavizar: píxeles nítidos
 	_cargar_parejas()
 	if not InputMap.has_action("reiniciar"):
 		InputMap.add_action("reiniciar")
@@ -183,7 +213,7 @@ func _crear(tipo: String, nombre := "") -> void:
 	while pos.distance_to(jugador_pos) < 200:   # no aparecer encima del jugador
 		pos = Vector2(randf_range(MIN_INT.x + 50, MAX_INT.x - 50), randf_range(MIN_INT.y + 50, MAX_INT.y - 50))
 	var vel := Vector2.from_angle(randf() * TAU) * randf_range(20, 60)
-	entidades.append({"tipo": tipo, "nombre": nombre, "pos": pos, "vel": vel, "fase": randf() * TAU})
+	entidades.append({"tipo": tipo, "nombre": nombre, "pos": pos, "vel": vel, "fase": randf() * TAU, "sec": _secuencia_para(tipo)})
 
 # Garantiza que cada miRNA en el mapa (o cargado) tenga al menos un blanco válido.
 func _asegurar_blancos() -> void:
@@ -220,6 +250,9 @@ func _banner(txt: String, color: Color) -> void:
 # ---------- game loop ----------
 func _process(delta: float) -> void:
 	reloj += delta
+	if Input.is_action_just_pressed("ui_cancel"):   # Esc: pausa con menú
+		_pausar()
+		return
 	if Input.is_action_just_pressed("reiniciar"):   # R: reiniciar el nivel en cualquier momento
 		get_tree().reload_current_scene()
 		return
@@ -257,31 +290,49 @@ func _process(delta: float) -> void:
 	if estela.size() > 12 or (turbo <= 0 and estela.size() > 0):
 		estela.pop_back()
 	jugador_pos = jugador_pos.clamp(MIN_INT + Vector2.ONE * RADIO_JUGADOR, MAX_INT - Vector2.ONE * RADIO_JUGADOR)
-	if Input.is_action_just_pressed("ui_select") and cargando != "":   # Espacio
-		_crear("mirna", cargando)
-		entidades[-1].pos = jugador_pos + Vector2(0, -90)
+	if Input.is_action_just_pressed("ui_select") and cargando != "":   # Espacio: lanzar
+		# Sale hacia atrás de donde avanza la proteína, para no recapturarlo.
+		# Si está quieta, sale hacia abajo.
+		var avance := dir
+		if turbo > 0:
+			avance = dir_turbo
+		var direccion := Vector2.DOWN
+		if avance != Vector2.ZERO:
+			direccion = -avance.normalized()
+		var destino := jugador_pos + direccion * DISTANCIA_LANZAMIENTO
+		var margen := (HITBOX_MIRNA + Vector2(5, 5))
+		destino = destino.clamp(MIN_INT + margen, MAX_INT - margen)
+		animaciones.append({"tipo": "lanzamiento", "nombre": cargando, "desde": jugador_pos, "hasta": destino, "dir": direccion, "sec": sec_cargada, "t": 0.0})
+		golpe = DURACION_GOLPE
 		cargando = ""
 
 	# 2) Mover entidades (flotan y rebotan en los bordes)
 	for e in entidades:
 		e.pos += e.vel * delta
-		var lo := MIN_INT + Vector2.ONE * RADIO_ENTIDAD
-		var hi := MAX_INT - Vector2.ONE * RADIO_ENTIDAD
+		var h := _hitbox(e.tipo)
+		var lo := MIN_INT + h
+		var hi := MAX_INT - h
 		if e.pos.x < lo.x: e.vel.x = absf(e.vel.x)
 		if e.pos.x > hi.x: e.vel.x = -absf(e.vel.x)
 		if e.pos.y < lo.y: e.vel.y = absf(e.vel.y)
 		if e.pos.y > hi.y: e.vel.y = -absf(e.vel.y)
 		e.pos = e.pos.clamp(lo, hi)
 
+	# 2b) Animaciones de captura y lanzamiento
+	_actualizar_animaciones(delta)
+
 	# 3) Colisiones jugador-entidad
 	tocando = ""
 	for e in entidades.duplicate():
-		if e.pos.distance_to(jugador_pos) > RADIO_JUGADOR + RADIO_ENTIDAD:
+		if not _toca(e):
 			continue
 		tocando = e.nombre
 		if e.tipo == "mirna" and cargando == "":
 			cargando = e.nombre
+			sec_cargada = e.sec
 			entidades.erase(e)
+			animaciones.append({"tipo": "captura", "nombre": e.nombre, "desde": e.pos, "hasta": jugador_pos, "dir": Vector2.ZERO, "sec": e.sec, "t": 0.0})
+			golpe = DURACION_GOLPE
 			_flotante("Cargado " + corto(e.nombre), jugador_pos, C_MIRNA)
 		elif e.tipo == "mrna" and cargando != "" and cooldown == 0:
 			if es_pareja(cargando, e.nombre):
@@ -295,9 +346,9 @@ func _process(delta: float) -> void:
 					tiempo += BONO_MEDALLA
 					_flotante("+%d s" % BONO_MEDALLA, jugador_pos + Vector2(0, -50), C_OK)
 					_banner("¡MEDALLA!  %s completo  +%d s" % [corto(cargando), BONO_MEDALLA], C_OK)
+				# El mRNA cortado desaparece y aparece uno nuevo en el mapa.
+				# El miRNA no se libera: Argonauta lo mantiene cargado y puede seguir cortando.
 				entidades.erase(e)
-				cargando = ""
-				_crear("mirna")
 				_crear("mrna")
 			else:
 				puntaje -= 1
@@ -310,6 +361,76 @@ func _process(delta: float) -> void:
 	camara.position = camara.position.lerp(_objetivo_camara(), minf(1.0, 8.0 * delta))
 	_actualizar_hud()
 	queue_redraw()
+
+# Avanza las animaciones. Al terminar un lanzamiento, el miRNA vuelve al mapa.
+func _actualizar_animaciones(delta: float) -> void:
+	golpe = maxf(golpe - delta, 0.0)
+	var siguen: Array = []
+	for a in animaciones:
+		a.t += delta
+		if a.tipo == "captura":
+			a.hasta = jugador_pos   # persigue al jugador mientras entra
+			if a.t < DURACION_CAPTURA:
+				siguen.append(a)
+		else:
+			if a.t < DURACION_LANZAMIENTO:
+				siguen.append(a)
+			else:
+				_crear("mirna", a.nombre)
+				entidades[-1].pos = a.hasta
+				entidades[-1].vel = a.dir * VEL_TRAS_LANZAR
+				entidades[-1].sec = a.sec   # vuelve con la misma secuencia
+	animaciones = siguen
+
+# Semiejes de la hitbox según el tipo: el miRNA es más pequeño que el mRNA
+func _hitbox(tipo: String) -> Vector2:
+	if tipo == "mirna":
+		return HITBOX_MIRNA
+	return HITBOX_MRNA
+
+# ¿El jugador (círculo) toca a la entidad (óvalo)?
+# Se agranda el óvalo en el radio del jugador y se revisa si su centro cae dentro:
+# (dx / ancho)² + (dy / alto)² <= 1
+func _toca(e: Dictionary) -> bool:
+	var h := _hitbox(e.tipo)
+	var d: Vector2 = e.pos - jugador_pos
+	var ancho := h.x + RADIO_JUGADOR
+	var alto := h.y + RADIO_JUGADOR
+	var valor := (d.x / ancho) * (d.x / ancho) + (d.y / alto) * (d.y / alto)
+	return valor <= 1.0
+
+# Puntos de un óvalo (32 lados), para dibujar el halo y el anillo de pista
+func _elipse(centro: Vector2, semiejes: Vector2) -> PackedVector2Array:
+	var puntos := PackedVector2Array()
+	for i in 32:
+		var ang := TAU * i / 32.0
+		puntos.append(centro + Vector2(cos(ang) * semiejes.x, sin(ang) * semiejes.y))
+	return puntos
+
+# Secuencia al azar del largo que corresponde al tipo
+func _secuencia_para(tipo: String) -> String:
+	if tipo == "mirna":
+		return FuentePixel.secuencia_al_azar(LARGO_MIRNA)
+	return FuentePixel.secuencia_al_azar(LARGO_MRNA)
+
+# true si hay un miRNA entrando al surco en este momento
+func _capturando() -> bool:
+	for a in animaciones:
+		if a.tipo == "captura":
+			return true
+	return false
+
+# Pausa el juego y muestra el menú (inicio.gd en modo pausa) encima de todo.
+# El menú sigue funcionando con el juego pausado gracias a PROCESS_MODE_ALWAYS.
+func _pausar() -> void:
+	var capa := CanvasLayer.new()
+	capa.layer = 10   # por encima del HUD y del panel del grafo
+	capa.process_mode = Node.PROCESS_MODE_ALWAYS
+	var menu = preload("res://inicio.gd").new()
+	menu.modo_pausa = true
+	capa.add_child(menu)
+	add_child(capa)
+	get_tree().paused = true
 
 # Zona de juego visible = pantalla menos el panel. Se centra en el jugador
 # y se acota para que nunca muestre nada fuera del mapa (incluida la pared).
@@ -329,33 +450,59 @@ func _texto(f: Font, p: Vector2, txt: String, tam: int, color: Color, borde := 5
 
 func _draw() -> void:
 	var f := ThemeDB.fallback_font
-	_dibujar_pared(f)
+	_dibujar_pared()
 
 	var blancos: Array = PAREJAS.get(cargando, [])
 	for e in entidades:
 		var es_mi: bool = e.tipo == "mirna"
 		var c := C_MIRNA if es_mi else C_MRNA
-		var r := RADIO_ENTIDAD + sin(reloj * 2 + e.fase) * 2
+		var h := _hitbox(e.tipo)
 		var es_blanco: bool = not es_mi and e.nombre in blancos
-		draw_circle(e.pos, r + 10, Color(c, 0.12))           # halo
-		draw_circle(e.pos, r, c)
-		draw_arc(e.pos, r, 0, TAU, 32, c.lightened(0.5), 2)
+		draw_colored_polygon(_elipse(e.pos, h + Vector2(6, 6)), Color(c, 0.10)) # halo con la forma de la hitbox
+		FuentePixel.dibujar_secuencia(self, e.pos, e.sec, PX_LETRA, c, reloj * 3 + e.fase)
 		if es_blanco:   # pista: los blancos del miRNA cargado brillan
-			draw_arc(e.pos, r + 8 + sin(reloj * 6) * 3, 0, TAU, 32, C_OK, 3)
-		_texto(f, e.pos + Vector2(0, -r - 12), corto(e.nombre), 17, Color.WHITE)
+			var crece := 8 + sin(reloj * 6) * 3
+			var anillo := _elipse(e.pos, h + Vector2(crece, crece))
+			anillo.append(anillo[0])   # repetir el primer punto para cerrar la línea
+			draw_polyline(anillo, C_OK, 3)
+		_texto(f, e.pos + Vector2(0, -h.y - 12), corto(e.nombre), 17, Color.WHITE)
 
 	# estela del turbo
 	for i in estela.size():
 		var a := 1.0 - float(i) / 12.0
 		draw_circle(estela[i], RADIO_JUGADOR * a, Color(C_JUGADOR.lightened(0.3), 0.25 * a))
-	# jugador
+	# miRNA en vuelo: se achica al entrar al surco, crece al salir
+	for a in animaciones:
+		var k: float
+		var escala: float # 1 = tamaño normal, 0.3 = dentro del surco
+		if a.tipo == "captura":
+			k = a.t / DURACION_CAPTURA
+			k = k * k   # acelera al final, como si lo succionara
+			escala = 1.0 - 0.7 * k
+		else:
+			k = a.t / DURACION_LANZAMIENTO
+			k = 1.0 - (1.0 - k) * (1.0 - k)   # sale rápido y frena
+			escala = 0.3 + 0.7 * k
+		var p: Vector2 = a.desde.lerp(a.hasta, k)
+		FuentePixel.dibujar_secuencia(self, p, a.sec, PX_LETRA * escala, C_MIRNA, reloj * 3)
+
+	# jugador: sprite pixel art que cambia de cuadro cada PERIODO_ANIM segundos
 	var cj := C_ERROR if cooldown > 0 else C_JUGADOR
-	draw_circle(jugador_pos, RADIO_JUGADOR + 14, Color(cj, 0.15))
-	draw_circle(jugador_pos, RADIO_JUGADOR, cj)
-	draw_arc(jugador_pos, RADIO_JUGADOR + 6 + sin(reloj * 4) * 2, 0, TAU, 40, Color(1, 1, 1, 0.6), 2)
+	draw_circle(jugador_pos, RADIO_JUGADOR + 14, Color(cj, 0.15))   # halo
+	var cuadro: Array = Argonauta.NORMAL
+	if int(reloj / PERIODO_ANIM) % 2 == 1:
+		cuadro = Argonauta.ESTRECHO
+	var color_surco := C_SURCO
+	if cargando != "" and not _capturando():
+		color_surco = C_MIRNA   # el miRNA cargado se ve dentro del surco
+	var mezcla := 0.0
+	if cooldown > 0:
+		mezcla = 0.5   # tras un error la proteína se tiñe de rojo
+	var px := TAM_PIXEL
+	if golpe > 0:
+		px = TAM_PIXEL + 1   # se infla un instante al capturar o lanzar
+	Argonauta.dibujar(self, jugador_pos, cuadro, px, color_surco, C_ERROR, mezcla)
 	if cargando != "":
-		var orb := jugador_pos + Vector2.from_angle(reloj * 3) * (RADIO_JUGADOR + 16)
-		draw_circle(orb, 9, C_MIRNA)
 		_texto(f, jugador_pos + Vector2(0, RADIO_JUGADOR + 36), corto(cargando), 18, C_MIRNA)
 
 	# textos flotantes
@@ -363,15 +510,10 @@ func _draw() -> void:
 		var a: float = 1.0 - t.t / 1.2
 		_texto(f, t.pos + Vector2(0, -40 - t.t * 70), t.txt, 34, Color(t.color, a), 8)
 
-func _dibujar_pared(f: Font) -> void:
-	# 1) espacio extracelular (todo el mapa) y citoplasma (interior)
-	draw_rect(Rect2(Vector2.ZERO, MAPA), Color("071a1f"))
+func _dibujar_pared() -> void:
+	# 1) fondo pixel art: pared celular, citoplasma y organelos (ver fondo.gd)
+	draw_texture_rect(textura_fondo, Rect2(Vector2.ZERO, MAPA), false)
 	var interior := Rect2(MIN_INT, MAX_INT - MIN_INT)
-	draw_rect(interior, Color("0b1020"))
-	for gx in range(int(MIN_INT.x), int(MAX_INT.x) + 1, 100):
-		draw_line(Vector2(gx, MIN_INT.y), Vector2(gx, MAX_INT.y), Color(1, 1, 1, 0.04))
-	for gy in range(int(MIN_INT.y), int(MAX_INT.y) + 1, 100):
-		draw_line(Vector2(MIN_INT.x, gy), Vector2(MAX_INT.x, gy), Color(1, 1, 1, 0.04))
 
 	# 2) membrana: marco cuadrado, doble línea (las dos hojas) con banda interna y brillo
 	var memb := interior.grow(18)            # eje de la membrana, justo fuera del interior
@@ -379,25 +521,6 @@ func _dibujar_pared(f: Font) -> void:
 	draw_rect(memb, Color(C_COLA, 0.35), false, 22)              # banda hidrofóbica
 	draw_rect(memb.grow(11), C_CABEZA, false, 6)                 # hoja externa
 	draw_rect(memb.grow(-11), C_CABEZA, false, 6)                # hoja interna
-
-	# 3) rótulos en el espacio extracelular
-	var t := "MEMBRANA PLASMÁTICA"
-	var tam := 20
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-	var m := 24.0
-	var rotulos := []
-	for xx in range(600, int(MAPA.x) - 300, 900):
-		rotulos.append([Vector2(xx, m), 0.0])
-		rotulos.append([Vector2(xx, MAPA.y - m), 0.0])
-	for yy in range(500, int(MAPA.y) - 300, 800):
-		rotulos.append([Vector2(m, yy), -PI / 2])
-		rotulos.append([Vector2(MAPA.x - m, yy), -PI / 2])
-	for rr in rotulos:
-		draw_set_transform(rr[0], rr[1])
-		draw_string_outline(f, Vector2(-w / 2, 7), t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 6, Color(0, 0, 0, 0.85))
-		draw_string(f, Vector2(-w / 2, 7), t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, C_CABEZA)
-	draw_set_transform(Vector2.ZERO)
-
 
 func _actualizar_hud() -> void:
 	lbl_puntaje.text = "★ %d" % puntaje
@@ -408,7 +531,7 @@ func _actualizar_hud() -> void:
 			info += ("\n   ✔ " if hechas.has(cargando + "|" + b) else "\n   • ") + corto(b)
 	else:
 		info += "\n\nToca un miRNA (naranja) para cargarlo"
-	info += "\n\n[B / Shift] turbo   [Espacio] soltar miRNA   [R] reiniciar"
+	info += "\n\n[B / Shift] turbo   [Espacio] soltar miRNA (para cargar otro)   [R] reiniciar   [Esc] pausa"
 	lbl_info.text = info
 	lbl_info.label_settings.font_color = C_MIRNA if cargando != "" else Color.WHITE
 	lbl_fin.text = "FIN DEL TIEMPO\n\n★ %d puntos\n%d parejas · %d errores\nMedallas: %d\n\nEnter o R para jugar de nuevo" % [puntaje, aciertos, errores, medallas.size()] if terminado else ""
