@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="miRNA"
-run/main_scene="res://inicio.tscn"
+run/main_scene="res://scenes/inicio.tscn"
 config/features=PackedStringArray("4.8")
 
 [display]

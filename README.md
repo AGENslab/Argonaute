@@ -1,5 +1,9 @@
 # Argonaute
 
+<p align="center">
+  <img src="docs/titulo.gif" alt="Argonauta: título del juego en pixel art" width="880">
+</p>
+
 **Un juego en pixel art para explorar de forma interactiva la red de regulación miRNA–mRNA de Añañuca.**
 
 Argonaute convierte una red de regulación génica en un mapa que se recorre jugando. El jugador es una proteína Argonauta dentro de una célula vegetal: captura microRNAs (miRNAs) y busca sus RNA mensajeros (mRNAs) blanco. Cada pareja correcta enciende una conexión en el panel de la red. Así, mientras juega, el jugador va armando y descubriendo la red de regulación de Añañuca.
@@ -46,16 +50,36 @@ El juego prioriza la diversión y la intuición por sobre el detalle molecular. 
 
 ## Estructura
 
+```
+Argonaute/
+├── project.godot
+├── data/
+│   └── top250_inverse_plant_miRNA_mRNA_pairs.tsv   # la red de Añañuca
+├── scenes/
+│   ├── inicio.tscn          # escena principal: pantalla de inicio
+│   └── main.tscn            # la partida
+├── scripts/
+│   ├── main.gd              # lógica del juego
+│   ├── grafo.gd             # panel con la red miRNA ⇄ mRNA
+│   ├── inicio.gd            # pantalla de inicio y menú de pausa
+│   └── arte/                # todo el pixel art, dibujado con código
+│       ├── argonauta.gd
+│       ├── fuente_pixel.gd
+│       └── fondo.gd
+└── docs/
+    └── titulo.gif           # imagen de este README
+```
+
 | Archivo | Contenido |
 |---|---|
-| `top250_inverse_plant_miRNA_mRNA_pairs.tsv` | La red de Añañuca: parejas miRNA–mRNA con su log2FC, padj y dirección de expresión |
-| `main.gd` / `main.tscn` | El juego: mapa, movimiento, colisiones, puntaje, medallas, animaciones y pausa |
-| `grafo.gd` | Panel con la red miRNA ⇄ mRNA, que se va iluminando durante la partida |
-| `inicio.gd` / `inicio.tscn` | Pantalla de inicio y menú de pausa |
-| `argonauta.gd` | Sprite pixel art de la Argonauta (dos cuadros animados) |
-| `fuente_pixel.gd` | Fuente pixel art de 3×5 para las secuencias y los textos del menú |
-| `fondo.gd` | Fondo pixel art de una célula vegetal: pared celular, vacuola, cloroplastos, mitocondrias, retículo y ribosomas |
+| `data/top250_inverse_plant_miRNA_mRNA_pairs.tsv` | La red de Añañuca: parejas miRNA–mRNA con su log2FC, padj y dirección de expresión |
+| `scripts/main.gd` | El juego: mapa, movimiento, colisiones, puntaje, medallas, animaciones y pausa |
+| `scripts/grafo.gd` | Panel con la red miRNA ⇄ mRNA, que se va iluminando durante la partida |
+| `scripts/inicio.gd` | Pantalla de inicio y menú de pausa |
+| `scripts/arte/argonauta.gd` | Sprite pixel art de la Argonauta (dos cuadros animados) |
+| `scripts/arte/fuente_pixel.gd` | Fuente pixel art de 3×5 para las secuencias y los textos del menú |
+| `scripts/arte/fondo.gd` | Fondo pixel art de una célula vegetal: pared celular, vacuola, cloroplastos, mitocondrias, retículo y ribosomas |
 
-Para usar otra red, reemplaza el archivo TSV por uno con las columnas `miRNA` y `target_gene`, y actualiza `ARCHIVO_PAREJAS` en `main.gd`.
+Para usar otra red, deja en `data/` un TSV con las columnas `miRNA` y `target_gene`, y actualiza `ARCHIVO_PAREJAS` en `scripts/main.gd`.
 
-Todo el arte se dibuja con código: no hay imágenes externas.
+Todo el arte del juego se dibuja con código: no usa imágenes externas.

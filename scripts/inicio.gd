@@ -7,9 +7,9 @@ extends Node2D
 # (letras alternadas naranja/azul, los colores de miRNA y mRNA).
 # Controles: flechas arriba/abajo + Enter (o Espacio), o el mouse. En pausa, Esc reanuda.
 
-const FuentePixel := preload("res://fuente_pixel.gd")
-const Argonauta := preload("res://argonauta.gd")
-const Fondo := preload("res://fondo.gd")
+const FuentePixel := preload("res://scripts/arte/fuente_pixel.gd")
+const Argonauta := preload("res://scripts/arte/argonauta.gd")
+const Fondo := preload("res://scripts/arte/fondo.gd")
 
 const TITULO := "ARGONAUTA"
 const OPCIONES_INICIO := ["INICIAR PARTIDA", "SALIR DEL JUEGO"]
@@ -99,7 +99,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _elegir(i: int) -> void:
 	var opcion: String = opciones[i]
 	if opcion == "INICIAR PARTIDA":
-		get_tree().change_scene_to_file("res://main.tscn")
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
 	elif opcion == "REANUDAR JUEGO":
 		_reanudar()
 	elif opcion == "REINICIAR":

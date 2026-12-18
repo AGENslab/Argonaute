@@ -15,7 +15,7 @@ const RADIO_JUGADOR := 28.0
 const HITBOX_MIRNA := Vector2(30, 14)
 const HITBOX_MRNA := Vector2(60, 18)
 # Aspecto de las entidades: secuencias al azar de A/U/C/G en fuente pixel art
-const FuentePixel := preload("res://fuente_pixel.gd")
+const FuentePixel := preload("res://scripts/arte/fuente_pixel.gd")
 const PX_LETRA := 3.0 # cada píxel de letra mide 3x3 en pantalla
 const LARGO_MIRNA := 5 # bases que se muestran en un miRNA
 const LARGO_MRNA := 10 # bases que se muestran en un mRNA (se nota que es más largo)
@@ -42,9 +42,9 @@ const C_OK := Color("ffd166")
 const C_ERROR := Color("ef476f")
 
 # Sprite pixel art del jugador (dos cuadros que se alternan)
-const Argonauta := preload("res://argonauta.gd")
+const Argonauta := preload("res://scripts/arte/argonauta.gd")
 # Fondo pixel art (célula vegetal), generado una vez al iniciar
-const Fondo := preload("res://fondo.gd")
+const Fondo := preload("res://scripts/arte/fondo.gd")
 const SEMILLA_FONDO := 1401   # misma semilla = misma célula en cada partida
 const TAM_PIXEL := 4.0       # cada píxel del sprite mide 4x4 en pantalla (16 px -> 64)
 const PERIODO_ANIM := 1.0    # segundos que dura cada cuadro
@@ -57,7 +57,7 @@ const VEL_TRAS_LANZAR := 60.0   # sigue flotando en esa dirección
 const DURACION_GOLPE := 0.25   # la proteína se infla un instante
 
 # Tabla de parejas permitidas (miRNA -> [mRNAs blanco]), cargada desde el TSV
-const ARCHIVO_PAREJAS := "res://top250_inverse_plant_miRNA_mRNA_pairs.tsv"
+const ARCHIVO_PAREJAS := "res://data/top250_inverse_plant_miRNA_mRNA_pairs.tsv"
 var PAREJAS := {}
 var total_parejas := 0
 
@@ -129,7 +129,7 @@ func _ready() -> void:
 	var capa := CanvasLayer.new()
 	add_child(capa)
 	var vp := get_viewport_rect().size
-	var grafo := preload("res://grafo.gd").new()
+	var grafo := preload("res://scripts/grafo.gd").new()
 	grafo.main = self
 	grafo.size = Vector2(ANCHO_PANEL, vp.y)
 	capa.add_child(grafo)
@@ -426,7 +426,7 @@ func _pausar() -> void:
 	var capa := CanvasLayer.new()
 	capa.layer = 10   # por encima del HUD y del panel del grafo
 	capa.process_mode = Node.PROCESS_MODE_ALWAYS
-	var menu = preload("res://inicio.gd").new()
+	var menu = preload("res://scripts/inicio.gd").new()
 	menu.modo_pausa = true
 	capa.add_child(menu)
 	add_child(capa)
