@@ -44,7 +44,7 @@ El proyecto trae configurada la exportación web (`export_presets.cfg`). Para pu
 1. Agrega el workflow `.github/workflows/web.yml`, que descarga Godot, exporta el juego y lo publica.
 2. En GitHub, una sola vez: **Settings → Pages → Source: GitHub Actions**.
 
-El juego queda en `https://<usuario-u-organización>.github.io/Argonaute/`.
+El juego queda en **<https://agenslab.github.io/Argonaute/>** (el enlace funciona una vez que GitHub Pages esté activado para el repositorio: requiere que el repositorio sea público o que la organización tenga un plan que incluya Pages en repositorios privados).
 
 ## Cómo jugar
 
@@ -60,7 +60,7 @@ El juego queda en `https://<usuario-u-organización>.github.io/Argonaute/`.
 
 - Toca un **miRNA** (naranja, secuencia corta) para cargarlo.
 - Con un miRNA cargado, toca uno de sus **mRNA blanco** (azul, secuencia larga). Al cargar un miRNA, siempre queda uno de sus blancos pendientes cerca de ti.
-- Los blancos brillan con un anillo dorado (si esa pareja ya la hiciste en la partida, el anillo es más tenue), y una flecha dorada en el borde de la pantalla apunta a los que están fuera de la vista.
+- Los blancos brillan con un anillo dorado (si esa pareja ya la hiciste en la partida, el anillo es más tenue), y, salvo en Difícil, una flecha dorada en el borde de la pantalla apunta a los que están fuera de la vista.
 - Pareja correcta: **+1** (+1 extra si el mRNA está co-regulado). Cada 3 aciertos seguidos sube el **combo** (hasta ×4).
 - Pareja incorrecta: **−1** y se corta la racha.
 - Completa todos los blancos de un miRNA para ganar una **medalla** y **+20 s**.
@@ -72,7 +72,7 @@ El juego queda en `https://<usuario-u-organización>.github.io/Argonaute/`.
 |---|---|---|---|---|
 | **Fácil** | 7 miRNA conectados entre sí, con 2 a 5 blancos cada uno | Siempre | Ninguno | 150 s |
 | **Medio** | 15 miRNA conectados (hasta 12 blancos) | A los 3 s de cargar el miRNA | 1 imitador y 1 ribonucleasa | 120 s |
-| **Difícil** | La red completa (250 parejas) | A los 3 s de cargar el miRNA | 2 imitadores y 2 ribonucleasas; un error resta 3 s | 120 s |
+| **Difícil** | La red completa (250 parejas) | A los 3 s de cargar el miRNA, sin flechas | 2 imitadores y 2 ribonucleasas; un error resta 3 s | 120 s |
 | **Explorar** | La red completa | Siempre | Ninguno, sin castigos | Sin límite |
 
 En Fácil y Medio la subred cambia en cada partida, pero siempre es un trozo conectado de la red real de Añañuca.

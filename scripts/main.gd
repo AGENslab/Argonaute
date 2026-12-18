@@ -705,7 +705,7 @@ func _draw() -> void:
 				draw_polyline(anillo, Config.C_OK, 3)
 		FuentePixel.dibujar_texto(self, e.pos + Vector2(0, -h.y - 16), etiqueta, 2.0, Color.WHITE, Color.WHITE, 0.0, 0.0, false, 0.85)
 
-	if pista:
+	if pista and Red.ajuste("flechas"):   # en Difícil no hay flechas
 		_dibujar_flechas_blancos(blancos)
 
 	# estela del turbo

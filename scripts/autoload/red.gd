@@ -11,22 +11,23 @@ const Config := preload("res://scripts/config.gd")
 #   min/max_blancos: rango de blancos que puede tener un miRNA elegido
 #   senuelos_todos : los mRNA que no son blancos salen de la red completa (más difícil)
 #   pista          : "siempre", "retardo" (aparece tras unos segundos) o "nunca"
+#   flechas        : si se muestran flechas hacia los blancos que están fuera de pantalla
 #   castigo_tiempo : segundos que se pierden con un error
 #   penaliza       : si un error resta puntos
 #   mimos, rnasas  : cuántos imitadores de blanco y ribonucleasas hay en el mapa
 #   tiempo         : duración de la partida en segundos (-1 = sin límite)
 const DIFICULTADES := {
 	"facil": {"nombre": "dif_facil", "n_mirna": 7, "min_blancos": 2, "max_blancos": 5,
-		"senuelos_todos": false, "pista": "siempre", "castigo_tiempo": 0.0, "penaliza": true,
+		"senuelos_todos": false, "pista": "siempre", "flechas": true, "castigo_tiempo": 0.0, "penaliza": true,
 		"mimos": 0, "rnasas": 0, "tiempo": 150.0},
 	"medio": {"nombre": "dif_medio", "n_mirna": 15, "min_blancos": 1, "max_blancos": 12,
-		"senuelos_todos": true, "pista": "retardo", "castigo_tiempo": 0.0, "penaliza": true,
+		"senuelos_todos": true, "pista": "retardo", "flechas": true, "castigo_tiempo": 0.0, "penaliza": true,
 		"mimos": 1, "rnasas": 1, "tiempo": 120.0},
 	"dificil": {"nombre": "dif_dificil", "n_mirna": 0, "min_blancos": 1, "max_blancos": 99,
-		"senuelos_todos": true, "pista": "retardo", "castigo_tiempo": 3.0, "penaliza": true,
+		"senuelos_todos": true, "pista": "retardo", "flechas": false, "castigo_tiempo": 3.0, "penaliza": true,
 		"mimos": 2, "rnasas": 2, "tiempo": 120.0},
 	"explorar": {"nombre": "dif_explorar", "n_mirna": 0, "min_blancos": 1, "max_blancos": 99,
-		"senuelos_todos": true, "pista": "siempre", "castigo_tiempo": 0.0, "penaliza": false,
+		"senuelos_todos": true, "pista": "siempre", "flechas": true, "castigo_tiempo": 0.0, "penaliza": false,
 		"mimos": 0, "rnasas": 0, "tiempo": -1.0},
 }
 const RETARDO_PISTA := 3.0    # en "medio" y "dificil", segundos con el miRNA cargado antes de ver la pista
