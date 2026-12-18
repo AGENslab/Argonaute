@@ -67,6 +67,7 @@ var ultimo_mouse := Vector2.ZERO
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if modo != "pausa":
+		Musica.detener()   # en el menú no hay música de niveles
 		# Mismo fondo que el juego (la célula), para que se sienta parte del mismo mundo
 		textura_fondo = Fondo.crear_textura(Config.MAPA, Config.PARED, Config.SEMILLA_FONDO)
 	_cambiar_modo(modo)

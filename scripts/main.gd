@@ -116,6 +116,7 @@ var hud: Control
 func _ready() -> void:
 	randomize()
 	Red.preparar_partida()   # nueva subred cada vez que empieza o se reinicia
+	Musica.reproducir()      # música de los niveles (si ya suena, sigue sin cortarse)
 	tiempo = Red.ajuste("tiempo")
 	sin_limite = tiempo < 0
 	textura_fondo = Fondo.crear_textura(Config.MAPA, Config.PARED, Config.SEMILLA_FONDO)
