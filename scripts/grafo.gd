@@ -1,10 +1,11 @@
 extends Control
 # Panel con la red miRNA -> mRNA (interactivo).
-# Disposición en "estrellas": los miRNA en un círculo y cada mRNA junto a sus miRNA
-# (si comparte varios, queda en el promedio de ellos, hacia el centro).
+# Disposición por fuerzas (arte/disposicion.gd), como se dibuja una red de interacción:
+# cada miRNA (rombo) rodeado de sus mRNA (círculos), y los miRNA que comparten blancos, cerca.
 # Resalta: el miRNA cargado y sus blancos, lo que se está tocando, las parejas ya hechas.
 # Con el mouse: pasar sobre un nodo resalta su vecindario; clic abre su ficha
 # (blancos, reguladores, log2FC, padj). Clic de nuevo o en otro lugar la cierra.
+# Mientras se mantiene apretada la F, se iluminan todas las conexiones de la red.
 #
 # Lee el estado desde 'main', que puede ser main.gd (partida) o red_descubierta.gd.
 # 'main' debe tener: cargando, tocando, hechas, medallas, terminado.
@@ -13,6 +14,7 @@ signal volver   # se emite al hacer clic en el botón VOLVER (si se muestra)
 
 const Config := preload("res://scripts/config.gd")
 const FuentePixel := preload("res://scripts/arte/fuente_pixel.gd")
+const Disposicion := preload("res://scripts/arte/disposicion.gd")
 
 const RADIO_CLIC := 14.0      # distancia máxima del mouse a un nodo para tomarlo
 const ALTO_FICHA := 200.0
@@ -30,36 +32,7 @@ var seleccionado := ""        # nodo con la ficha abierta
 
 func construir(p: Dictionary) -> void:
 	parejas = p
-	pos = {}
-	var mirnas := parejas.keys()
-	var n := mirnas.size()
-	for i in n:
-		pos[mirnas[i]] = Vector2.from_angle(TAU * i / n) * 0.62
-	var duenos := {}   # mRNA -> [miRNA que lo regulan en esta red]
-	for mi in parejas:
-		for m in parejas[mi]:
-			if not duenos.has(m):
-				duenos[m] = []
-			duenos[m].append(mi)
-	var k := {}        # cuántos mRNA propios lleva colocados cada miRNA
-	for m in duenos:
-		var p_m := Vector2.ZERO
-		for mi in duenos[m]:
-			p_m += pos[mi]
-		p_m /= duenos[m].size()
-		var mi0: String = duenos[m][0]
-		var tot: int = parejas[mi0].size()
-		k[mi0] = int(k.get(mi0, 0)) + 1
-		var afuera := Vector2.RIGHT
-		if p_m != Vector2.ZERO:
-			afuera = p_m.normalized()
-		if duenos[m].size() == 1:
-			# abanico hacia afuera, alrededor de su miRNA
-			var ang: float = afuera.angle() + (k[mi0] - (tot + 1) / 2.0) * 0.22
-			p_m += Vector2.from_angle(ang) * (0.14 + 0.07 * (k[mi0] % 3))
-		else:
-			p_m *= 0.55   # compartidos: hacia el centro
-		pos[m] = p_m
+	pos = Disposicion.calcular(parejas)
 
 
 func _area() -> Rect2:
@@ -126,6 +99,7 @@ func _draw() -> void:
 	var hechas: Dictionary = main.hechas
 	var destacados := {}
 	var pulso := 0.5 + 0.5 * sin(t * 5)
+	var toda := Input.is_physical_key_pressed(KEY_F)   # F apretada: toda la red iluminada
 
 	# nodos que tocan alguna pareja hecha (para el modo resumen)
 	var con_pareja := {}
@@ -145,6 +119,9 @@ func _draw() -> void:
 			var w := 1.0
 			if resumen:
 				c = Color(0.6, 0.7, 1, 0.04)
+			if toda:
+				c = Color(0.75, 0.88, 1, 0.75)
+				w = 2.0
 			if hechas.has(mi + "|" + m):
 				n_hechas += 1
 				c = Config.C_OK
@@ -166,6 +143,8 @@ func _draw() -> void:
 
 	# nodos
 	var hay_foco := car != "" or sobre != "" or seleccionado != ""
+	if toda:
+		hay_foco = false   # con F no se apaga ningún nodo
 	for n in pos:
 		var es_mi := _es_mirna(n)
 		var c := Config.C_MRNA
@@ -175,14 +154,18 @@ func _draw() -> void:
 			r = 8.0
 		var en_foco: bool = n == car or n == toc or n == sobre or n == seleccionado
 		var apagado: bool = hay_foco and not destacados.has(n) and not en_foco
-		if resumen and not con_pareja.has(n):
+		if resumen and not con_pareja.has(n) and not toda:
 			apagado = true
 		if apagado:
 			c = c.darkened(0.65)
 		if destacados.has(n):
 			r *= 1.4
-		draw_circle(_p(n), r + 4, Color(c, 0.2))
-		draw_circle(_p(n), r, c)
+		if es_mi:
+			_rombo(_p(n), r + 5, Color(c, 0.2))   # miRNA: rombo, como en las figuras de redes
+			_rombo(_p(n), r + 1.5, c)
+		else:
+			draw_circle(_p(n), r + 4, Color(c, 0.2))
+			draw_circle(_p(n), r, c)
 		if main.medallas.has(n):   # medalla: anillo dorado doble
 			draw_arc(_p(n), r + 5, 0, TAU, 24, Config.C_OK, 3, true)
 			draw_arc(_p(n), r + 9, 0, TAU, 24, Color(Config.C_OK, 0.5), 2, true)
@@ -242,14 +225,32 @@ func _draw() -> void:
 		_dibujar_ficha(seleccionado)
 
 
+# Rombo (cuadrado girado 45°) centrado en c, con "radio" r hasta cada punta
+func _rombo(c: Vector2, r: float, color: Color) -> void:
+	var puntas := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
+	draw_colored_polygon(puntas, color)
+
+
 func _dibujar_leyenda() -> void:
 	var y := size.y - 30
 	var items := [[Config.C_MIRNA, Ajustes.t("ley_mirna")], [Config.C_MRNA, Ajustes.t("ley_mrna")], [Config.C_OK, Ajustes.t("ley_pareja")], [Color.WHITE, Ajustes.t("ley_clic")]]
 	var x := 30.0
-	for it in items:
-		draw_rect(Rect2(Vector2(x, y - 1), Vector2(12, 12)), it[0])
+	for i in items.size():
+		var it: Array = items[i]
+		var centro := Vector2(x + 6, y + 5)
+		if i == 0:
+			_rombo(centro, 7, it[0])
+		elif i == 1:
+			draw_circle(centro, 6, it[0])
+		else:
+			draw_rect(Rect2(Vector2(x, y - 1), Vector2(12, 12)), it[0])
 		FuentePixel.escribir(self, Vector2(x + 20, y), it[1], 2.0, Color.WHITE)
 		x += 48 + FuentePixel.ancho(it[1], 2.0)
+	# aviso de la tecla F, en una línea sobre la leyenda
+	var col_f := Config.C_TEXTO_SUAVE
+	if Input.is_physical_key_pressed(KEY_F):
+		col_f = Config.C_OK
+	FuentePixel.escribir(self, Vector2(30, y - 24), Ajustes.t("ley_f"), 2.0, col_f)
 
 
 # ---------- ficha de un nodo ----------
