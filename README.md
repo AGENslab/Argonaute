@@ -57,7 +57,7 @@ La pantalla **Información** explica cada uno de estos elementos con un lenguaje
 |---|---|---|---|---|
 | **Fácil** | 7 miRNA conectados entre sí, con 2 a 5 blancos cada uno | Siempre | Ninguno | 150 s |
 | **Medio** | 15 miRNA conectados (hasta 12 blancos) | A los 3 s de cargar el miRNA | 1 imitador y 1 ribonucleasa | 120 s |
-| **Difícil** | La red completa (250 parejas) | A los 3 s de cargar el miRNA, sin flechas | 2 imitadores y 2 ribonucleasas; un error resta 3 s | 120 s |
+| **Difícil** | La red completa (250 parejas) | Siempre, sin flechas | 2 imitadores y 2 ribonucleasas; un error resta 3 s | 120 s |
 | **Explorar** | La red completa | Siempre | Ninguno, sin castigos | Sin límite |
 
 En Fácil y Medio la red cambia en cada partida, pero siempre es un trozo conectado de la red real de Añañuca.
@@ -76,3 +76,7 @@ El engranaje de la esquina inferior derecha del menú abre la configuración: vo
 - Gabriel Cabas ([GabrielCabas](https://github.com/GabrielCabas))
 - Felipe Gómez ([Felipe1401](https://github.com/Felipe1401))
 - Estefanía Jara ([Estefijara](https://github.com/Estefijara))
+
+## Música por
+
+- Gabriel Cabas ([GabrielCabas](https://github.com/GabrielCabas))

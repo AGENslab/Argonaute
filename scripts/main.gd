@@ -26,6 +26,7 @@ const MAX_INT := Config.MAPA - Vector2(Config.PARED, Config.PARED)
 # --- Jugador ---
 const VEL_JUGADOR := 320.0
 const RADIO_JUGADOR := 28.0
+const MUSICA_RAPIDA_DESDE := 30.0   # con este tiempo restante, la música se acelera
 const DURACION_TURBO := 0.3   # B/Shift: acelera 0.3 s en la dirección actual
 const MULT_TURBO := 2.5
 const TAM_PIXEL := 4.0        # cada píxel del sprite mide 4x4 en pantalla (16 px -> 64)
@@ -96,6 +97,7 @@ var racha_max := 0
 var nuevas := 0               # parejas que el jugador no había descubierto nunca
 var tiempo := 0.0
 var sin_limite := false       # modo Explorar
+var musica_rapida := false    # ¿ya se aceleró la música en esta partida?
 var terminado := false
 var es_record := false
 var tocando := ""             # entidad que se está tocando (para el grafo)
@@ -369,6 +371,9 @@ func _process(delta: float) -> void:
 
 	if not sin_limite:
 		tiempo -= delta
+		if tiempo <= MUSICA_RAPIDA_DESDE and not musica_rapida:
+			musica_rapida = true
+			Musica.acelerar()
 		if tiempo <= 0:
 			tiempo = 0
 			_terminar()

@@ -24,13 +24,13 @@ const DIFICULTADES := {
 		"senuelos_todos": true, "pista": "retardo", "flechas": true, "castigo_tiempo": 0.0, "penaliza": true,
 		"mimos": 1, "rnasas": 1, "tiempo": 120.0},
 	"dificil": {"nombre": "dif_dificil", "n_mirna": 0, "min_blancos": 1, "max_blancos": 99,
-		"senuelos_todos": true, "pista": "retardo", "flechas": false, "castigo_tiempo": 3.0, "penaliza": true,
+		"senuelos_todos": true, "pista": "siempre", "flechas": false, "castigo_tiempo": 3.0, "penaliza": true,
 		"mimos": 2, "rnasas": 2, "tiempo": 120.0},
 	"explorar": {"nombre": "dif_explorar", "n_mirna": 0, "min_blancos": 1, "max_blancos": 99,
 		"senuelos_todos": true, "pista": "siempre", "flechas": true, "castigo_tiempo": 0.0, "penaliza": false,
 		"mimos": 0, "rnasas": 0, "tiempo": -1.0},
 }
-const RETARDO_PISTA := 3.0    # en "medio" y "dificil", segundos con el miRNA cargado antes de ver la pista
+const RETARDO_PISTA := 3.0    # en "medio", segundos con el miRNA cargado antes de ver la pista
 
 # --- Red completa ---
 var completa := {}            # miRNA -> [mRNA blanco]
