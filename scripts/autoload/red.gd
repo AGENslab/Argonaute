@@ -5,6 +5,7 @@ extends Node
 # Cualquier escena la usa directamente:  Red.parejas, Red.es_pareja(...), Red.corto(...)
 
 const Config := preload("res://scripts/config.gd")
+const Disposicion := preload("res://scripts/arte/disposicion.gd")
 
 # Ajustes de cada dificultad ("nombre" es la clave de su texto en textos.gd).
 #   n_mirna        : cuántos miRNA entran a la subred (0 = la red completa)
@@ -52,6 +53,9 @@ var mrna_partida: Array = []  # mRNA que pueden aparecer en el mapa (blancos y s
 func _ready() -> void:
 	_cargar()
 	preparar_partida()
+	# La disposición de la red completa tarda casi un segundo: se calcula una vez al abrir
+	# el juego y queda guardada para la pantalla Red descubierta y los niveles con la red completa.
+	Disposicion.calcular(completa)
 
 
 func ajuste(clave: String):
