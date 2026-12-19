@@ -50,6 +50,8 @@ const T := {
 	"ajustes_activado": ["ACTIVADO", "ON"],
 	"ajustes_silenciado": ["SILENCIADO", "MUTED"],
 	"ajustes_idioma": ["IDIOMA", "LANGUAGE"],
+	"ajustes_controles": ["CONTROLES", "CONTROLS"],
+	"ajustes_flechas": ["FLECHAS", "ARROWS"],
 	"ajustes_ayuda": ["ARRIBA/ABAJO: ELEGIR   IZQ/DER: CAMBIAR   ENTER: ACEPTAR   ESC: VOLVER",
 		"UP/DOWN: SELECT   LEFT/RIGHT: CHANGE   ENTER: OK   ESC: BACK"],
 
@@ -75,12 +77,15 @@ const T := {
 	"hud_toca": ["TOCA UN MIRNA (NARANJA) PARA CARGARLO", "TOUCH A MIRNA (ORANGE) TO LOAD IT"],
 	"hud_ayuda": ["FLECHAS: MOVER   B/SHIFT: TURBO   ESPACIO: LANZAR   R: REINICIAR   ESC: PAUSA",
 		"ARROWS: MOVE   B/SHIFT: BOOST   SPACE: RELEASE   R: RESTART   ESC: PAUSE"],
+	"hud_ayuda_wasd": ["WASD: MOVER   B/SHIFT: TURBO   ESPACIO: LANZAR   R: REINICIAR   ESC: PAUSA",
+		"WASD: MOVE   B/SHIFT: BOOST   SPACE: RELEASE   R: RESTART   ESC: PAUSE"],
 
 	# --- tutorial (3 pasos de 3 líneas) ---
 	"tut_titulo": ["COMO JUGAR  %d/%d", "HOW TO PLAY  %d/%d"],
 	"tut_ayuda": ["ENTER: SIGUIENTE   ESC: SALTAR", "ENTER: NEXT   ESC: SKIP"],
 	"tut_1_1": ["ERES UNA PROTEINA ARGONAUTA.", "YOU ARE AN ARGONAUTE PROTEIN."],
 	"tut_1_2": ["MUEVETE CON LAS FLECHAS.", "MOVE WITH THE ARROW KEYS."],
+	"tut_1_2_wasd": ["MUEVETE CON W A S D.", "MOVE WITH W A S D."],
 	"tut_1_3": ["TOCA UN MIRNA (NARANJA) PARA CARGARLO.", "TOUCH A MIRNA (ORANGE) TO LOAD IT."],
 	"tut_2_1": ["CON UN MIRNA CARGADO, TOCA SUS MRNA BLANCO (AZUL).", "WITH A MIRNA LOADED, TOUCH ITS MRNA TARGETS (BLUE)."],
 	"tut_2_2": ["LOS BLANCOS BRILLAN CON UN ANILLO DORADO.", "TARGETS GLOW WITH A GOLDEN RING."],

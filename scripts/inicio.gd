@@ -3,7 +3,8 @@ extends Node2D
 # - "inicio"     : pantalla de inicio (escena inicio.tscn), con el engranaje de configuración
 #                  en la esquina inferior derecha.
 # - "dificultad" : elegir Fácil, Medio, Difícil (red completa) o Explorar (sin tiempo).
-# - "ajustes"    : volumen, silencio e idioma (español / inglés, con banderas que flamean).
+# - "ajustes"    : volumen, silencio, idioma (español / inglés, con banderas que flamean)
+#                  y controles (WASD o flechas, dibujados como teclas).
 # - "pausa"      : main.gd lo crea encima del juego al apretar Esc.
 # Título grande con las letras "bailando" como una hebra de RNA
 # (letras alternadas naranja/azul, los colores de miRNA y mRNA).
@@ -52,12 +53,16 @@ const ESTRELLA := ["..#..", "#####", ".###.", ".#.#.", "#...#"]
 const BANDERA_ANCHO := 24     # celdas
 const BANDERA_ALTO := 16
 const PX_BANDERA := 4.0
+const FILAS_AJUSTES := 5
+# Flechas de 5x5 para dibujar las teclas (apuntan a la derecha; se giran al dibujar)
+const FLECHA_TECLA := ["..#..", "...#.", "#####", "...#.", "..#.."]
+const TAM_TECLA := 30.0
 
 var modo := "inicio"          # "inicio", "dificultad", "ajustes" o "pausa" (main.gd asigna "pausa")
 var opciones: Array = []
 var cerrando := false         # true mientras se cierra la pausa (evita elegir dos veces)
 var seleccion := 0            # en "inicio", seleccion == opciones.size() es el engranaje
-var fila_ajustes := 0         # 0 volumen, 1 sonido, 2 idioma, 3 volver
+var fila_ajustes := 0         # 0 volumen, 1 sonido, 2 idioma, 3 controles, 4 volver
 var reloj := 0.0
 var textura_fondo: ImageTexture
 var recuadros: Array = []     # Rect2 de cada opción (para el mouse)
@@ -220,36 +225,41 @@ func _reanudar() -> void:
 # ---------- configuración ----------
 func _panel_ajustes() -> Rect2:
 	var vp := get_viewport_rect().size
-	return Rect2(Vector2(vp.x / 2.0 - 420, 335), Vector2(840, 480))
+	return Rect2(Vector2(vp.x / 2.0 - 420, 322), Vector2(840, 528))
 
 
 # Rectángulos de los controles del panel (para dibujar y para el mouse)
 func _rect_bloque_volumen(i: int) -> Rect2:
 	var p := _panel_ajustes()
-	return Rect2(p.position + Vector2(300 + i * 40, 46), Vector2(34, 30))
+	return Rect2(p.position + Vector2(300 + i * 40, 34), Vector2(34, 30))
 
 
 func _rect_sonido() -> Rect2:
 	var p := _panel_ajustes()
-	return Rect2(p.position + Vector2(300, 112), Vector2(280, 52))
+	return Rect2(p.position + Vector2(300, 86), Vector2(280, 48))
 
 
 func _rect_idioma(i: int) -> Rect2:   # 0 = español, 1 = inglés
 	var p := _panel_ajustes()
-	return Rect2(p.position + Vector2(300 + i * 250, 196), Vector2(230, 140))
+	return Rect2(p.position + Vector2(300 + i * 250, 158), Vector2(230, 116))
+
+
+func _rect_controles(i: int) -> Rect2:   # 0 = WASD (izquierda), 1 = flechas (derecha)
+	var p := _panel_ajustes()
+	return Rect2(p.position + Vector2(300 + i * 250, 294), Vector2(230, 116))
 
 
 func _rect_volver_ajustes() -> Rect2:
 	var p := _panel_ajustes()
-	return Rect2(Vector2(p.get_center().x - 160, p.end.y - 92), Vector2(320, 64))
+	return Rect2(Vector2(p.get_center().x - 160, p.end.y - 88), Vector2(320, 60))
 
 
 func _process_ajustes() -> void:
 	if Input.is_action_just_pressed("ui_down"):
-		fila_ajustes = (fila_ajustes + 1) % 4
+		fila_ajustes = (fila_ajustes + 1) % FILAS_AJUSTES
 		Sonido.tocar("mover")
 	if Input.is_action_just_pressed("ui_up"):
-		fila_ajustes = (fila_ajustes + 3) % 4
+		fila_ajustes = (fila_ajustes + FILAS_AJUSTES - 1) % FILAS_AJUSTES
 		Sonido.tocar("mover")
 	var izq := Input.is_action_just_pressed("ui_left")
 	var der := Input.is_action_just_pressed("ui_right")
@@ -276,7 +286,20 @@ func _process_ajustes() -> void:
 			else:
 				Ajustes.cambiar_idioma("es")
 			Sonido.tocar("aceptar")
-	elif fila_ajustes == 3 and ok:
+	elif fila_ajustes == 3:
+		if izq:
+			Ajustes.cambiar_controles("wasd")
+			Sonido.tocar("aceptar")
+		elif der:
+			Ajustes.cambiar_controles("flechas")
+			Sonido.tocar("aceptar")
+		elif ok:
+			if Ajustes.controles == "flechas":
+				Ajustes.cambiar_controles("wasd")
+			else:
+				Ajustes.cambiar_controles("flechas")
+			Sonido.tocar("aceptar")
+	elif fila_ajustes == 4 and ok:
 		_salir_ajustes()
 		return
 	if Input.is_action_just_pressed("ui_cancel"):
@@ -294,8 +317,10 @@ func _process_ajustes() -> void:
 			fila = 1
 		elif _rect_idioma(0).has_point(mouse) or _rect_idioma(1).has_point(mouse):
 			fila = 2
-		elif _rect_volver_ajustes().has_point(mouse):
+		elif _rect_controles(0).has_point(mouse) or _rect_controles(1).has_point(mouse):
 			fila = 3
+		elif _rect_volver_ajustes().has_point(mouse):
+			fila = 4
 		if fila >= 0 and fila != fila_ajustes:
 			fila_ajustes = fila
 			Sonido.tocar("mover")
@@ -315,6 +340,12 @@ func _clic_ajustes(mouse: Vector2) -> void:
 		Sonido.tocar("aceptar")
 	elif _rect_idioma(1).has_point(mouse):
 		Ajustes.cambiar_idioma("en")
+		Sonido.tocar("aceptar")
+	elif _rect_controles(0).has_point(mouse):
+		Ajustes.cambiar_controles("wasd")
+		Sonido.tocar("aceptar")
+	elif _rect_controles(1).has_point(mouse):
+		Ajustes.cambiar_controles("flechas")
 		Sonido.tocar("aceptar")
 	elif _rect_volver_ajustes().has_point(mouse):
 		_salir_ajustes()
@@ -465,24 +496,47 @@ func _dibujar_ajustes() -> void:
 		if elegido:
 			borde_i = Config.C_OK
 		_recuadro(ri, borde_i, Color("0b1020"))
-		_bandera(Vector2(ri.get_center().x + 6, ri.position.y + 56), codigo)
+		_bandera(Vector2(ri.get_center().x + 6, ri.position.y + 48), codigo)
 		var col_n := Config.C_TEXTO
 		if elegido:
 			col_n = Color.WHITE
-		FuentePixel.dibujar_texto(self, Vector2(ri.get_center().x, ri.end.y - 22), nombre, 3.0, col_n, col_n, 0.0, 0.0, false)
+		FuentePixel.dibujar_texto(self, Vector2(ri.get_center().x, ri.end.y - 20), nombre, 3.0, col_n, col_n, 0.0, 0.0, false)
 		if elegido and fila_ajustes == 2:
-			_flecha(Vector2(ri.position.x - 4, ri.position.y + 56), Config.C_OK)
+			_flecha(Vector2(ri.position.x - 4, ri.position.y + 48), Config.C_OK)
 
-	# fila 3: volver
+	# fila 3: controles, WASD a la izquierda y flechas a la derecha, dibujados como teclas
+	var rc0 := _rect_controles(0)
+	_etiqueta_ajuste(Ajustes.t("ajustes_controles"), Vector2(x_etiqueta, rc0.get_center().y), fila_ajustes == 3)
+	for i in 2:
+		var rc := _rect_controles(i)
+		var tipo := "wasd"
+		var nombre_c := "WASD"
+		if i == 1:
+			tipo = "flechas"
+			nombre_c = Ajustes.t("ajustes_flechas")
+		var elegido_c := Ajustes.controles == tipo
+		var borde_c := Color("3a4a70")
+		if elegido_c:
+			borde_c = Config.C_OK
+		_recuadro(rc, borde_c, Color("0b1020"))
+		_teclas(Vector2(rc.get_center().x, rc.position.y + 48), tipo, elegido_c)
+		var col_c := Config.C_TEXTO
+		if elegido_c:
+			col_c = Color.WHITE
+		FuentePixel.dibujar_texto(self, Vector2(rc.get_center().x, rc.end.y - 20), nombre_c, 3.0, col_c, col_c, 0.0, 0.0, false)
+		if elegido_c and fila_ajustes == 3:
+			_flecha(Vector2(rc.position.x - 4, rc.position.y + 48), Config.C_OK)
+
+	# fila 4: volver
 	var rv := _rect_volver_ajustes()
 	var borde_v := Color("3a4a70")
 	var col_v := Config.C_TEXTO
-	if fila_ajustes == 3:
+	if fila_ajustes == 4:
 		borde_v = Config.C_OK
 		col_v = Color.WHITE
 	_recuadro(rv, borde_v, Color("0b1020"))
 	FuentePixel.dibujar_texto(self, rv.get_center(), Ajustes.t("volver"), PX_OPCION, col_v, col_v, 0.0, 0.0, false)
-	if fila_ajustes == 3:
+	if fila_ajustes == 4:
 		_flecha(Vector2(rv.position.x - 40, rv.get_center().y), Config.C_OK)
 
 
@@ -538,6 +592,62 @@ func _color_bandera(codigo: String, x: int, y: int) -> Color:
 	if absf(u - 0.5) < 0.05 or absf(v - 0.5) < 0.09:
 		c = Color("c8102e")
 	return c
+
+
+# Cuatro teclas en forma de T invertida (arriba; izquierda, abajo, derecha).
+# Si la opción está elegida, las teclas se "aprietan" una por una, en ronda.
+func _teclas(centro: Vector2, tipo: String, elegido: bool) -> void:
+	var paso := TAM_TECLA + 4
+	var posiciones := [Vector2(0, -paso / 2.0), Vector2(-paso, paso / 2.0), Vector2(0, paso / 2.0), Vector2(paso, paso / 2.0)]
+	var letras := ["W", "A", "S", "D"]
+	var giros := [-PI / 2, PI, PI / 2, 0.0]   # arriba, izquierda, abajo, derecha
+	var apretada := -1
+	if elegido:
+		apretada = int(reloj * 2.5) % 4
+	for i in 4:
+		var esquina: Vector2 = (centro + posiciones[i] - Vector2(TAM_TECLA, TAM_TECLA) / 2.0).round()
+		var hundida := i == apretada
+		_tecla(esquina, hundida, elegido)
+		var desplazo := Vector2.ZERO
+		if hundida:
+			desplazo = Vector2(0, 3)
+		var color := Color("1a2238")
+		if hundida:
+			color = Color("5c4310")
+		var medio := esquina + desplazo + Vector2(TAM_TECLA / 2.0, TAM_TECLA / 2.0 - 2)
+		if tipo == "wasd":
+			FuentePixel.dibujar_texto(self, medio, letras[i], 3.0, color, color, 0.0, 0.0, false)
+		else:
+			_flecha_tecla(medio, giros[i], color)
+
+
+# Una tecla: cara clara arriba y borde oscuro abajo, para que parezca en relieve
+func _tecla(esquina: Vector2, hundida: bool, elegido: bool) -> void:
+	var cara := Color("9aa3b8")
+	if elegido:
+		cara = Color("dfe4ee")
+	if hundida:
+		cara = Config.C_OK
+	var lado := Color("4a5370")
+	var alto := TAM_TECLA - 4
+	var arriba := 0.0
+	if hundida:
+		arriba = 3.0
+		alto = TAM_TECLA - 3
+	draw_rect(Rect2(esquina + Vector2(0, 4), Vector2(TAM_TECLA, TAM_TECLA - 4)), lado)   # relieve
+	draw_rect(Rect2(esquina + Vector2(0, arriba), Vector2(TAM_TECLA, alto - arriba)), cara)
+	draw_rect(Rect2(esquina + Vector2(0, arriba), Vector2(TAM_TECLA, alto - arriba)), Color(0, 0, 0, 0.7), false, 2)
+
+
+# Flecha de 5x5 píxeles centrada en "medio", girada en múltiplos de 90°
+func _flecha_tecla(medio: Vector2, giro: float, color: Color) -> void:
+	var px := 3.0
+	for f in 5:
+		var linea: String = FLECHA_TECLA[f]
+		for c in 5:
+			if linea[c] == "#":
+				var punto := Vector2(c - 2, f - 2).rotated(giro).round()
+				draw_rect(Rect2(medio + punto * px - Vector2(px, px) / 2.0, Vector2(px, px)), color)
 
 
 # Recuadro pixel art: relleno, borde grueso, esquinas recortadas y sombra

@@ -407,7 +407,7 @@ func _terminar_tutorial() -> void:
 
 func _mover_jugador(delta: float) -> void:
 	# Sin normalizar: en diagonal cada eje vale 1, así la rapidez es VEL * sqrt(2)
-	var dir := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
+	var dir := Vector2(Input.get_axis("mover_izquierda", "mover_derecha"), Input.get_axis("mover_arriba", "mover_abajo"))
 	if dir != Vector2.ZERO:
 		ultima_dir = dir   # el turbo hereda la diagonal (también ×sqrt(2))
 	if Input.is_action_just_pressed("turbo") and turbo <= 0:

@@ -37,7 +37,7 @@ La pantalla **Información** explica cada uno de estos elementos con un lenguaje
 
 | Tecla | Acción |
 |---|---|
-| Flechas | Mover la Argonauta |
+| Flechas o WASD (se elige en la configuración) | Mover la Argonauta |
 | B / Shift | Turbo |
 | Espacio | Lanzar el miRNA cargado (sale hacia atrás de la dirección en que avanzas) |
 | Esc | Pausa (reanudar, reiniciar, menú principal o salir) |
@@ -64,7 +64,7 @@ En Fácil y Medio la red cambia en cada partida, pero siempre es un trozo conect
 
 ### Configuración
 
-El engranaje de la esquina inferior derecha del menú abre la configuración: volumen, silencio e idioma (**español** o **inglés**). Tu elección se recuerda para la próxima vez.
+El engranaje de la esquina inferior derecha del menú abre la configuración: volumen, silencio, idioma (**español** o **inglés**) y controles (**WASD** o **flechas**). Tu elección se recuerda para la próxima vez.
 
 ## Dónde jugar
 
