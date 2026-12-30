@@ -46,6 +46,8 @@ La pantalla **Información** explica cada uno de estos elementos con un lenguaje
 | R | Reiniciar la partida |
 | Mouse | Explorar el panel de la red y elegir en los menús |
 
+**En el celular** (modo **Táctil** de la configuración): un joystick en la parte izquierda del área de juego mueve la Argonauta, y a la derecha están los botones **Turbo** y **Lanzar**. El botón **II** pausa, y tocar la pantalla avanza el tutorial o inicia otra partida al terminar. Conviene jugar con el celular en horizontal.
+
 - Toca un **miRNA** (naranja, secuencia corta) para cargarlo. Al cargarlo, siempre queda uno de sus blancos cerca de ti.
 - Con un miRNA cargado, toca uno de sus **mRNA blanco** (azul, secuencia larga). Los blancos brillan con un anillo dorado (más tenue si esa pareja ya la hiciste en la partida) y, salvo en Difícil, una flecha dorada en el borde de la pantalla apunta a los que están fuera de la vista.
 - Pareja correcta: **+1** (+1 extra si el mRNA está co-regulado). Cada 3 aciertos seguidos sube el **combo** (hasta ×4).
@@ -66,7 +68,7 @@ En Fácil y Medio la red cambia en cada partida, pero siempre es un trozo conect
 
 ### Configuración
 
-El engranaje de la esquina inferior derecha del menú abre la configuración: volumen, silencio, idioma (**español** o **inglés**) y controles (**WASD** o **flechas**). Tu elección se recuerda para la próxima vez.
+El engranaje de la esquina inferior derecha del menú abre la configuración: volumen, silencio, idioma (**español** o **inglés**) y controles (**WASD**, **flechas** o **táctil**, con joystick y botones en pantalla). Tu elección se recuerda para la próxima vez.
 
 ## Dónde jugar
 

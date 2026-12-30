@@ -9,7 +9,7 @@ const PASO_VOLUMEN := 0.1
 var idioma := "es"            # "es" o "en"
 var volumen := 0.8            # 0 a 1
 var silencio := false
-var controles := "flechas"    # "flechas" o "wasd": con qué teclas se mueve la Argonauta
+var controles := "flechas"    # "flechas", "wasd" o "tactil" (joystick y botones en pantalla, para celular)
 
 # Acciones de movimiento que usa main.gd, y sus teclas según "controles"
 const ACCIONES_MOVER := ["mover_izquierda", "mover_derecha", "mover_arriba", "mover_abajo"]
@@ -24,10 +24,11 @@ func _ready() -> void:
 
 
 # Texto en el idioma actual. Si falta la clave, devuelve la clave (así se nota).
-# Con controles WASD, si existe una versión "clave_wasd" del texto, se usa esa.
+# Con controles WASD o táctil, si existe una versión "clave_wasd" o "clave_tactil"
+# del texto, se usa esa.
 func t(clave: String) -> String:
-	if controles == "wasd" and Textos.T.has(clave + "_wasd"):
-		clave = clave + "_wasd"
+	if Textos.T.has(clave + "_" + controles):
+		clave = clave + "_" + controles
 	if not Textos.T.has(clave):
 		push_warning("Falta el texto: " + clave)
 		return clave
@@ -73,7 +74,9 @@ func cambiar_controles(nuevo: String) -> void:
 	guardar()
 
 
-# Rehace las acciones de movimiento con las teclas elegidas
+# Rehace las acciones de movimiento con las teclas elegidas.
+# En modo táctil el teclado sigue funcionando con las flechas; el joystick
+# en pantalla (scripts/tactil.gd) aprieta estas mismas acciones.
 func aplicar_controles() -> void:
 	var teclas: Array = TECLAS_FLECHAS
 	if controles == "wasd":

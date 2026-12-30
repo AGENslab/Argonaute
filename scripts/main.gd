@@ -8,13 +8,15 @@ extends Node2D
 # - Rachas sin errores multiplican los puntos (combos); un mRNA co-regulado da +1.
 # - Imitadores de blanco (parecen mRNA) y ribonucleasas (enemigos) te quitan el miRNA.
 # La red de la partida (Red.parejas) la arma el autoload Red según la dificultad.
-# Controles: flechas, B/Shift = turbo, Espacio = lanzar miRNA, R = reiniciar, Esc = pausa.
+# Controles: flechas o WASD, B/Shift = turbo, Espacio = lanzar miRNA, R = reiniciar, Esc = pausa.
+# En modo táctil se agregan un joystick y botones en pantalla (scripts/tactil.gd).
 
 const Config := preload("res://scripts/config.gd")
 const FuentePixel := preload("res://scripts/arte/fuente_pixel.gd")
 const Argonauta := preload("res://scripts/arte/argonauta.gd")
 const Ribonucleasa := preload("res://scripts/arte/ribonucleasa.gd")
 const Fondo := preload("res://scripts/arte/fondo.gd")
+const Tactil := preload("res://scripts/tactil.gd")
 const Grafo := preload("res://scripts/grafo.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Menu := preload("res://scripts/inicio.gd")
@@ -141,6 +143,11 @@ func _ready() -> void:
 	hud.size = Vector2(vp.x - Config.ANCHO_PANEL, vp.y)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	capa.add_child(hud)
+	if Ajustes.controles == "tactil":   # joystick y botones en pantalla, para celular
+		var tactil := Tactil.new()
+		tactil.main = self
+		tactil.size = vp
+		capa.add_child(tactil)
 
 	for i in N_MIRNA:
 		_crear("mirna")

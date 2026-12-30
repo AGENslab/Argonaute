@@ -4,7 +4,7 @@ extends Node2D
 #                  en la esquina inferior derecha.
 # - "dificultad" : elegir Fácil, Medio, Difícil (red completa) o Explorar (sin tiempo).
 # - "ajustes"    : volumen, silencio, idioma (español / inglés, con banderas que flamean)
-#                  y controles (WASD o flechas, dibujados como teclas).
+#                  y controles (WASD, flechas o táctil, dibujados como teclas o joystick).
 # - "pausa"      : main.gd lo crea encima del juego al apretar Esc.
 # Título grande con las letras "bailando" como una hebra de RNA
 # (letras alternadas naranja/azul, los colores de miRNA y mRNA).
@@ -54,6 +54,7 @@ const BANDERA_ANCHO := 24     # celdas
 const BANDERA_ALTO := 16
 const PX_BANDERA := 4.0
 const FILAS_AJUSTES := 5
+const TIPOS_CONTROL := ["wasd", "flechas", "tactil"]   # en el orden de los cuadros, de izquierda a derecha
 # Flechas de 5x5 para dibujar las teclas (apuntan a la derecha; se giran al dibujar)
 const FLECHA_TECLA := ["..#..", "...#.", "#####", "...#.", "..#.."]
 const TAM_TECLA := 30.0
@@ -244,9 +245,9 @@ func _rect_idioma(i: int) -> Rect2:   # 0 = español, 1 = inglés
 	return Rect2(p.position + Vector2(300 + i * 250, 158), Vector2(230, 116))
 
 
-func _rect_controles(i: int) -> Rect2:   # 0 = WASD (izquierda), 1 = flechas (derecha)
+func _rect_controles(i: int) -> Rect2:   # 0 = WASD, 1 = flechas, 2 = táctil (de izquierda a derecha)
 	var p := _panel_ajustes()
-	return Rect2(p.position + Vector2(300 + i * 250, 294), Vector2(230, 116))
+	return Rect2(p.position + Vector2(300 + i * 178, 294), Vector2(166, 116))
 
 
 func _rect_volver_ajustes() -> Rect2:
@@ -287,17 +288,15 @@ func _process_ajustes() -> void:
 				Ajustes.cambiar_idioma("es")
 			Sonido.tocar("aceptar")
 	elif fila_ajustes == 3:
-		if izq:
-			Ajustes.cambiar_controles("wasd")
+		var actual := TIPOS_CONTROL.find(Ajustes.controles)
+		if izq and actual > 0:
+			Ajustes.cambiar_controles(TIPOS_CONTROL[actual - 1])
 			Sonido.tocar("aceptar")
-		elif der:
-			Ajustes.cambiar_controles("flechas")
+		elif der and actual < TIPOS_CONTROL.size() - 1:
+			Ajustes.cambiar_controles(TIPOS_CONTROL[actual + 1])
 			Sonido.tocar("aceptar")
-		elif ok:
-			if Ajustes.controles == "flechas":
-				Ajustes.cambiar_controles("wasd")
-			else:
-				Ajustes.cambiar_controles("flechas")
+		elif ok:   # Enter pasa a la opción siguiente, en ronda
+			Ajustes.cambiar_controles(TIPOS_CONTROL[(actual + 1) % TIPOS_CONTROL.size()])
 			Sonido.tocar("aceptar")
 	elif fila_ajustes == 4 and ok:
 		_salir_ajustes()
@@ -317,7 +316,7 @@ func _process_ajustes() -> void:
 			fila = 1
 		elif _rect_idioma(0).has_point(mouse) or _rect_idioma(1).has_point(mouse):
 			fila = 2
-		elif _rect_controles(0).has_point(mouse) or _rect_controles(1).has_point(mouse):
+		elif _rect_controles(0).has_point(mouse) or _rect_controles(1).has_point(mouse) or _rect_controles(2).has_point(mouse):
 			fila = 3
 		elif _rect_volver_ajustes().has_point(mouse):
 			fila = 4
@@ -346,6 +345,9 @@ func _clic_ajustes(mouse: Vector2) -> void:
 		Sonido.tocar("aceptar")
 	elif _rect_controles(1).has_point(mouse):
 		Ajustes.cambiar_controles("flechas")
+		Sonido.tocar("aceptar")
+	elif _rect_controles(2).has_point(mouse):
+		Ajustes.cambiar_controles("tactil")
 		Sonido.tocar("aceptar")
 	elif _rect_volver_ajustes().has_point(mouse):
 		_salir_ajustes()
@@ -504,22 +506,26 @@ func _dibujar_ajustes() -> void:
 		if elegido and fila_ajustes == 2:
 			_flecha(Vector2(ri.position.x - 4, ri.position.y + 48), Config.C_OK)
 
-	# fila 3: controles, WASD a la izquierda y flechas a la derecha, dibujados como teclas
+	# fila 3: controles: WASD, flechas (dibujados como teclas) y táctil (joystick y botones)
 	var rc0 := _rect_controles(0)
 	_etiqueta_ajuste(Ajustes.t("ajustes_controles"), Vector2(x_etiqueta, rc0.get_center().y), fila_ajustes == 3)
-	for i in 2:
+	for i in TIPOS_CONTROL.size():
 		var rc := _rect_controles(i)
-		var tipo := "wasd"
+		var tipo: String = TIPOS_CONTROL[i]
 		var nombre_c := "WASD"
-		if i == 1:
-			tipo = "flechas"
+		if tipo == "flechas":
 			nombre_c = Ajustes.t("ajustes_flechas")
+		elif tipo == "tactil":
+			nombre_c = Ajustes.t("ajustes_tactil")
 		var elegido_c := Ajustes.controles == tipo
 		var borde_c := Color("3a4a70")
 		if elegido_c:
 			borde_c = Config.C_OK
 		_recuadro(rc, borde_c, Color("0b1020"))
-		_teclas(Vector2(rc.get_center().x, rc.position.y + 48), tipo, elegido_c)
+		if tipo == "tactil":
+			_mini_tactil(Vector2(rc.get_center().x, rc.position.y + 48), elegido_c)
+		else:
+			_teclas(Vector2(rc.get_center().x, rc.position.y + 48), tipo, elegido_c)
 		var col_c := Config.C_TEXTO
 		if elegido_c:
 			col_c = Color.WHITE
@@ -592,6 +598,31 @@ func _color_bandera(codigo: String, x: int, y: int) -> Color:
 	if absf(u - 0.5) < 0.05 or absf(v - 0.5) < 0.09:
 		c = Color("c8102e")
 	return c
+
+
+# Dibujo del modo táctil: un joystick a la izquierda y dos botones a la derecha.
+# Si está elegido, la palanca del joystick da vueltas y los botones se iluminan por turnos.
+func _mini_tactil(centro: Vector2, elegido: bool) -> void:
+	var claro := Color("9aa3b8")
+	if elegido:
+		claro = Color("dfe4ee")
+	var base := centro + Vector2(-34, 4)
+	draw_circle(base, 26, Color("1a2238"))
+	draw_arc(base, 26, 0, TAU, 32, claro, 3)
+	var palanca := Vector2.ZERO
+	if elegido:
+		palanca = Vector2.from_angle(reloj * 3.0) * 11
+	draw_circle(base + palanca, 12, claro)
+	var turno := -1
+	if elegido:
+		turno = int(reloj * 2.0) % 2
+	var botones := [centro + Vector2(26, 14), centro + Vector2(46, -12)]
+	for i in 2:
+		var color := claro
+		if i == turno:
+			color = Config.C_OK
+		draw_circle(botones[i], 11, color)
+		draw_arc(botones[i], 11, 0, TAU, 20, Color(0, 0, 0, 0.7), 2)
 
 
 # Cuatro teclas en forma de T invertida (arriba; izquierda, abajo, derecha).
