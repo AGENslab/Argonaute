@@ -100,6 +100,11 @@ var nuevas := 0               # parejas que el jugador no había descubierto nun
 var tiempo := 0.0
 var sin_limite := false       # modo Explorar
 var musica_rapida := false    # ¿ya se aceleró la música en esta partida?
+# Distribución de la pantalla (depende del modo de controles; ver _ready):
+var tactil := false           # modo celular: joystick y botones en pantalla
+var ancho_panel := Config.ANCHO_PANEL   # columna izquierda: información + red (+ joystick en táctil)
+var alto_info := Config.ALTO_INFO       # alto de la información arriba de la red
+var alto_red := 0.0                     # alto del panel de la red
 var terminado := false
 var es_record := false
 var tocando := ""             # entidad que se está tocando (para el grafo)
@@ -132,22 +137,37 @@ func _ready() -> void:
 
 	var capa := CanvasLayer.new()
 	add_child(capa)
+	# Pantalla:  computador -> columna izquierda con la información arriba y la red abajo;
+	#            táctil      -> columna izquierda con una línea de información, la red y,
+	#                           abajo, la franja del joystick.
+	# El área de juego (a la derecha) queda libre en ambos casos.
 	var vp := get_viewport_rect().size
+	tactil = Ajustes.controles == "tactil"
+	if tactil:
+		ancho_panel = Config.ANCHO_PANEL_TACTIL
+		alto_info = Config.ALTO_INFO_TACTIL
+		alto_red = vp.y - alto_info - Config.ALTO_FRANJA_JOYSTICK
+	else:
+		alto_red = vp.y - alto_info
 	grafo = Grafo.new()
 	grafo.main = self
-	grafo.size = Vector2(Config.ANCHO_PANEL, vp.y)
+	grafo.compacto = true
+	grafo.position = Vector2(0, alto_info)
+	grafo.size = Vector2(ancho_panel, alto_red)
+	if tactil:
+		grafo.ampliar_al_tocar = true   # tocar la red la abre en grande (y pausa)
+		grafo.ampliar.connect(_ampliar_red)
 	capa.add_child(grafo)
 	hud = Hud.new()
 	hud.main = self
-	hud.position = Vector2(Config.ANCHO_PANEL, 0)
-	hud.size = Vector2(vp.x - Config.ANCHO_PANEL, vp.y)
+	hud.size = vp
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	capa.add_child(hud)
-	if Ajustes.controles == "tactil":   # joystick y botones en pantalla, para celular
-		var tactil := Tactil.new()
-		tactil.main = self
-		tactil.size = vp
-		capa.add_child(tactil)
+	if tactil:   # joystick y botones en pantalla, para celular
+		var controles_tactiles := Tactil.new()
+		controles_tactiles.main = self
+		controles_tactiles.size = vp
+		capa.add_child(controles_tactiles)
 
 	for i in N_MIRNA:
 		_crear("mirna")
@@ -665,6 +685,32 @@ func _capturando() -> bool:
 	return false
 
 
+# Modo táctil: tocar la red la muestra a pantalla completa (con sus fichas) y pausa el juego.
+# El botón VOLVER la cierra y la partida sigue.
+func _ampliar_red() -> void:
+	if terminado or paso_tutorial >= 0:
+		return
+	get_tree().paused = true
+	var capa := CanvasLayer.new()
+	capa.layer = 20
+	capa.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(capa)
+	var grande := Grafo.new()
+	grande.main = self
+	grande.con_boton_volver = true
+	grande.size = get_viewport_rect().size
+	capa.add_child(grande)
+	grande.construir(Red.parejas)
+	grande.volver.connect(_cerrar_red_ampliada.bind(capa))
+	Sonido.tocar("aceptar")
+
+
+func _cerrar_red_ampliada(capa: CanvasLayer) -> void:
+	capa.queue_free()
+	get_tree().paused = false
+	Sonido.tocar("aceptar")
+
+
 # Pausa el juego y muestra el menú (inicio.gd en modo pausa) encima de todo.
 # El menú sigue funcionando con el juego pausado gracias a PROCESS_MODE_ALWAYS.
 func _pausar() -> void:
@@ -683,10 +729,10 @@ func _pausar() -> void:
 # y se acota para que nunca muestre nada fuera del mapa.
 func _objetivo_camara() -> Vector2:
 	var vp := get_viewport_rect().size
-	var medio := Vector2((vp.x - Config.ANCHO_PANEL) / 2.0, vp.y / 2.0)
+	var medio := Vector2((vp.x - ancho_panel) / 2.0, vp.y / 2.0)
 	var c := jugador_pos.clamp(medio, Config.MAPA - medio)
-	# el centro de la pantalla está ANCHO_PANEL/2 a la izquierda del centro de la zona de juego
-	return c - Vector2(Config.ANCHO_PANEL / 2.0, 0)
+	# el centro de la pantalla está ancho_panel/2 a la izquierda del centro de la zona de juego
+	return c - Vector2(ancho_panel / 2.0, 0)
 
 
 # ---------- dibujo ----------
@@ -769,8 +815,8 @@ func _draw() -> void:
 # que está fuera de pantalla (solo cuando la pista está activa).
 func _dibujar_flechas_blancos(blancos: Array) -> void:
 	var vp := get_viewport_rect().size
-	var arriba_izq := camara.position - vp / 2.0 + Vector2(Config.ANCHO_PANEL, 0)
-	var visible := Rect2(arriba_izq, vp - Vector2(Config.ANCHO_PANEL, 0))
+	var arriba_izq := camara.position - vp / 2.0 + Vector2(ancho_panel, 0)
+	var visible := Rect2(arriba_izq, vp - Vector2(ancho_panel, 0))
 	var borde := visible.grow(-40)
 	for e in entidades:
 		if e.tipo != "mrna" or not e.nombre in blancos:

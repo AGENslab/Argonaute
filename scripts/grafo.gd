@@ -11,6 +11,7 @@ extends Control
 # 'main' debe tener: cargando, tocando, hechas, medallas, terminado.
 
 signal volver   # se emite al hacer clic en el botón VOLVER (si se muestra)
+signal ampliar  # modo táctil: se emite al tocar el panel (main.gd abre la red en grande)
 
 const Config := preload("res://scripts/config.gd")
 const FuentePixel := preload("res://scripts/arte/fuente_pixel.gd")
@@ -24,6 +25,8 @@ var parejas := {}             # la red que se dibuja: miRNA -> [mRNA]
 var titulo := "grafo_titulo"   # clave de textos.gd
 var subtitulo := ""
 var con_boton_volver := false
+var compacto := false         # en la partida: título chico, más espacio para la red
+var ampliar_al_tocar := false # en la partida, modo táctil: tocar el panel emite 'ampliar'
 var pos := {}                 # nombre -> Vector2 (coordenadas aprox. -1..1)
 var t := 0.0
 var sobre := ""               # nodo bajo el mouse
@@ -36,6 +39,8 @@ func construir(p: Dictionary) -> void:
 
 
 func _area() -> Rect2:
+	if compacto:
+		return Rect2(30, 58, size.x - 60, size.y - 58 - 84)
 	return Rect2(30, 96, size.x - 60, size.y - 180)
 
 
@@ -70,6 +75,10 @@ func _nodo_en(m: Vector2) -> String:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if ampliar_al_tocar:
+			ampliar.emit()
+			accept_event()
+			return
 		if con_boton_volver and _rect_volver().has_point(event.position):
 			volver.emit()
 			return
@@ -205,10 +214,15 @@ func _draw() -> void:
 		FuentePixel.escribir(self, p + Vector2(20, -22), Red.corto(n), 3.0, col)
 
 	# título, barra de progreso y subtítulo
-	FuentePixel.escribir(self, Vector2(28, 22), Ajustes.t(titulo), 5.0, Color.WHITE)
 	var prog := float(n_hechas) / maxi(n_total, 1)
-	draw_rect(Rect2(30, 58, size.x - 60, 8), Color(1, 1, 1, 0.1))
-	draw_rect(Rect2(30, 58, (size.x - 60) * prog, 8), Config.C_OK)
+	if compacto:
+		FuentePixel.escribir(self, Vector2(28, 14), Ajustes.t(titulo), 3.0, Color.WHITE)
+		draw_rect(Rect2(30, 38, size.x - 60, 6), Color(1, 1, 1, 0.1))
+		draw_rect(Rect2(30, 38, (size.x - 60) * prog, 6), Config.C_OK)
+	else:
+		FuentePixel.escribir(self, Vector2(28, 22), Ajustes.t(titulo), 5.0, Color.WHITE)
+		draw_rect(Rect2(30, 58, size.x - 60, 8), Color(1, 1, 1, 0.1))
+		draw_rect(Rect2(30, 58, (size.x - 60) * prog, 8), Config.C_OK)
 	if subtitulo != "":
 		FuentePixel.escribir(self, Vector2(30, 74), subtitulo, 2.0, Config.C_TEXTO)
 
@@ -246,11 +260,15 @@ func _dibujar_leyenda() -> void:
 			draw_rect(Rect2(Vector2(x, y - 1), Vector2(12, 12)), it[0])
 		FuentePixel.escribir(self, Vector2(x + 20, y), it[1], 2.0, Color.WHITE)
 		x += 48 + FuentePixel.ancho(it[1], 2.0)
-	# aviso de la tecla F, en una línea sobre la leyenda
-	var col_f := Config.C_TEXTO_SUAVE
-	if Input.is_physical_key_pressed(KEY_F):
-		col_f = Config.C_OK
-	FuentePixel.escribir(self, Vector2(30, y - 24), Ajustes.t("ley_f"), 2.0, col_f)
+	# aviso en una línea sobre la leyenda: en táctil, que tocar la red la amplía;
+	# con teclado, que la F ilumina toda la red (en el celular no hay F, así que no se muestra)
+	if ampliar_al_tocar:
+		FuentePixel.escribir(self, Vector2(30, y - 24), Ajustes.t("ley_ampliar"), 2.0, Config.C_OK)
+	elif Ajustes.controles != "tactil":
+		var col_f := Config.C_TEXTO_SUAVE
+		if Input.is_physical_key_pressed(KEY_F):
+			col_f = Config.C_OK
+		FuentePixel.escribir(self, Vector2(30, y - 24), Ajustes.t("ley_f"), 2.0, col_f)
 
 
 # ---------- ficha de un nodo ----------

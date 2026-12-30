@@ -6,7 +6,11 @@ extends RefCounted
 const MAPA := Vector2(2400, 1800)
 const PARED := 110            # franja exterior: pared celular + membrana (los 4 lados)
 const SEMILLA_FONDO := 1401   # misma semilla = misma célula de fondo en todas las escenas
-const ANCHO_PANEL := 720      # ancho del panel izquierdo con la red
+const ANCHO_PANEL := 720      # ancho de la columna izquierda (información + red) en el computador
+const ALTO_INFO := 200        # alto del cuadro de información sobre la red, en el computador
+const ANCHO_PANEL_TACTIL := 640   # en modo táctil (celular)
+const ALTO_INFO_TACTIL := 56      # una sola línea de información
+const ALTO_FRANJA_JOYSTICK := 230 # en modo táctil, bajo la red queda una franja para el joystick
 
 # --- Datos ---
 const ARCHIVO_PAREJAS := "res://data/top250_inverse_plant_miRNA_mRNA_pairs.tsv"

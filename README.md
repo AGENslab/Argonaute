@@ -46,7 +46,7 @@ La pantalla **Información** explica cada uno de estos elementos con un lenguaje
 | R | Reiniciar la partida |
 | Mouse | Explorar el panel de la red y elegir en los menús |
 
-**En el celular** (modo **Táctil** de la configuración): un joystick en la parte izquierda del área de juego mueve la Argonauta, y a la derecha están los botones **Turbo** y **Lanzar**. El botón **II** pausa, y tocar la pantalla avanza el tutorial o inicia otra partida al terminar. Conviene jugar con el celular en horizontal.
+**En el celular** (modo **Táctil** de la configuración): la red sigue siempre a la vista a la izquierda, y bajo ella queda el joystick que mueve la Argonauta. Abajo a la derecha están los botones **Turbo** y **Lanzar**. Tocar la red la abre en grande (con las fichas de cada nodo) y pausa el juego. El botón **II** pausa, y tocar el área de juego avanza el tutorial o inicia otra partida al terminar. Conviene jugar con el celular en horizontal.
 
 - Toca un **miRNA** (naranja, secuencia corta) para cargarlo. Al cargarlo, siempre queda uno de sus blancos cerca de ti.
 - Con un miRNA cargado, toca uno de sus **mRNA blanco** (azul, secuencia larga). Los blancos brillan con un anillo dorado (más tenue si esa pareja ya la hiciste en la partida) y, salvo en Difícil, una flecha dorada en el borde de la pantalla apunta a los que están fuera de la vista.
