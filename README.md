@@ -20,6 +20,8 @@ La red que se juega **no es inventada**. Es una red de regulación real, generad
 
 > Son interacciones *candidatas*, predichas *in silico* a partir del patrón de expresión. No han sido validadas experimentalmente.
 
+> Las secuencias AUCG que se ven en pantalla (5 bases en los miRNA y 10 en los mRNA) son **aleatorias**: se generan en cada partida y solo representan visualmente que cada molécula es un RNA. No son las secuencias reales de Añañuca. Lo que sí viene de los datos son las parejas, los nombres de los miRNA y mRNA, y sus valores de expresión (log2FC y padj).
+
 ## La idea detrás: miRTwin
 
 Argonaute también muestra, de forma divulgativa, lo que busca representar **miRTwin**: predecir qué miRNA regula a qué mRNA. En la célula, esa búsqueda la hace la proteína Argonauta. Carga un miRNA, recorre el citoplasma buscando un mRNA complementario y, cuando lo encuentra, lo corta. En plantas, AGO1 conserva su miRNA después de cortar un blanco y puede seguir buscando otros; en el juego, después de una pareja correcta, el miRNA sigue cargado.
